@@ -1,0 +1,66 @@
+<resources>
+    <string name="app_name">Conan English</string>
+
+    <!-- Navigation -->
+    <string name="nav_basics">الأساسيات</string>
+    <string name="nav_speak">المحادثة والنطق</string>
+    <string name="nav_scanner">عدسة الكلمات</string>
+    <string name="nav_wordbook">مفكرة الكلمات</string>
+
+    <!-- Local AI Notice -->
+    <string name="local_mode_notice">الوضع المحلي نشط: التعرف على الصوت، النطق، واستخراج الكلمات (OCR) تعمل محلياً على جهازك. ردود المحادثة الحرة تستخدم نماذج محلية (تفعيل Gemini السحابي يتطلب Firebase).</string>
+
+    <!-- Basics / Home -->
+    <string name="home_greeting_title">مكتب المحقق كونان للغة الإنجليزية</string>
+    <string name="home_greeting_subtitle">اتبع الأدلة لتتقن أساسيات الإنجليزية ونطقها الصحيح خطوة بخطوة!</string>
+    <string name="rank_junior">محقق مبتدئ</string>
+    <string name="rank_silver">محقق ماهر</string>
+    <string name="rank_master">المحقق العبقري</string>
+    <string name="cases_section_title">ملفات التحقيق الأساسية</string>
+    <string name="listen_normal">استماع</string>
+    <string name="listen_slow">نطق بطيء</string>
+    <string name="speak_and_check">انطق وتحقق</string>
+    <string name="back_to_cases">العودة للملفات</string>
+
+    <!-- Speech & Conversation -->
+    <string name="speak_title">استوديو المحادثة وتصحيح النطق</string>
+    <string name="tap_to_speak">اضغط للتحدث بالإنجليزية</string>
+    <string name="listening_now">كونان يستمع لنطقك الآن…</string>
+    <string name="tap_to_stop">اضغط لإيقاف الاستماع</string>
+    <string name="hear_correction">سماع التصحيح الصوتي</string>
+    <string name="target_phrase_label">الجملة المطلوبة</string>
+    <string name="you_said_label">ما سمعه التطبيق</string>
+    <string name="pronunciation_score_label">دقة النطق</string>
+    <string name="mic_permission_needed">نحتاج إذن الميكروفون للاستماع إلى نطقك وتصحيحه.</string>
+    <string name="grant_mic_permission">منح إذن الميكروفون</string>
+    <string name="speech_unavailable_hint">خدمة التعرف الصوتي غير متوفرة على هذا الجهاز، يمكنك كتابة الجملة لمقارنتها أو تجربة الصوت.</string>
+    <string name="type_fallback_label">أو اكتب نطقك / ردك بالإنجليزية</string>
+    <string name="check_text_button">تحقق</string>
+
+    <!-- OCR & Camera Scanner -->
+    <string name="scanner_title">عدسة كونان للتعرف على الكلمات (OCR)</string>
+    <string name="scanner_subtitle">التقط صورة لأي جسم أو نص إنجليزي أو ارفع صورة من المعرض لاستخراج الكلمات وترجمتها للعربية.</string>
+    <string name="open_camera">تشغيل الكاميرا</string>
+    <string name="capture_photo">التقاط وتحليل الصورة</string>
+    <string name="upload_photo">رفع صورة من المعرض</string>
+    <string name="camera_permission_needed">نحتاج إذن الكاميرا لالتقاط صور الأجسام والنصوص وتحليلها.</string>
+    <string name="grant_camera_permission">منح إذن الكاميرا</string>
+    <string name="scanning_progress">جاري فحص الصورة بعدسة كونان…</string>
+    <string name="detected_objects_title">أجسام تم التعرف عليها</string>
+    <string name="extracted_words_title">كلمات مستخرجة من النص (OCR)</string>
+    <string name="save_to_wordbook">حفظ في المفكرة</string>
+    <string name="saved_in_wordbook">محفوظة</string>
+    <string name="no_words_found">لم يتم العثور على نص أو أجسام واضحة، حاول تقريب الكاميرا أو اختيار صورة أوضح.</string>
+
+    <!-- Wordbook -->
+    <string name="wordbook_title">مفكرة المحقق للمفردات</string>
+    <string name="search_words_hint">ابحث بالإنجليزية أو العربية…</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_camera">من الكاميرا والصور</string>
+    <string name="filter_lessons">من الدروس</string>
+    <string name="filter_mastered">تم إتقانها</string>
+    <string name="empty_wordbook_title">مفكرتك فارغة حالياً</string>
+    <string name="empty_wordbook_subtitle">التقط صورة من عدسة الكلمات أو احفظ كلمات من دروس الأساسيات لتظهر هنا!</string>
+    <string name="mark_mastered">تم الإتقان</string>
+    <string name="practice_word">تدرب على النطق</string>
+</resources>

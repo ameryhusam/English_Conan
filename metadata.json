@@ -1,0 +1,6 @@
+{
+  "name": "Conan English",
+  "description": "Learn English basics and conversation with a cartoon detective mentor, real-time pronunciation coaching, and camera/photo word extraction with Arabic translation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
