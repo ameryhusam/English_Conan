@@ -72,13 +72,39 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Run unit and Robolectric tests
+      - name: Build Debug APK
         run: |
           GRADLE_CMD="gradle"
           if [ -x "./gradlew" ]; then
             GRADLE_CMD="./gradlew"
           fi
-          "$GRADLE_CMD" :app:testDebugUnitTest --no-daemon --stacktrace
+          "$GRADLE_CMD" :app:assembleDebug --no-daemon --no-configuration-cache --max-workers=2 --stacktrace
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: conan-english-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Run unit and Robolectric tests (with retry on Maven 429)
+        run: |
+          GRADLE_CMD="gradle"
+          if [ -x "./gradlew" ]; then
+            GRADLE_CMD="./gradlew"
+          fi
+          for attempt in 1 2 3; do
+            echo "Running unit tests (attempt $attempt/3)..."
+            if "$GRADLE_CMD" :app:testDebugUnitTest --no-daemon --no-configuration-cache --max-workers=2 --stacktrace; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep_sec=$((attempt * 20))
+              echo "Unit test run failed (possibly transient network/429 error); retrying in ${sleep_sec}s..."
+              sleep "$sleep_sec"
+            fi
+          done
+          exit 1
 
       - name: Upload unit test report
         if: always()
@@ -87,21 +113,6 @@ jobs:
           name: unit-test-results
           path: app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Build Debug APK
-        run: |
-          GRADLE_CMD="gradle"
-          if [ -x "./gradlew" ]; then
-            GRADLE_CMD="./gradlew"
-          fi
-          "$GRADLE_CMD" :app:assembleDebug --no-daemon --stacktrace
-
-      - name: Upload Debug APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: conan-english-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
   release-build:
@@ -166,7 +177,7 @@ jobs:
           if [ -x "./gradlew" ]; then
             GRADLE_CMD="./gradlew"
           fi
-          "$GRADLE_CMD" :app:bundleRelease :app:assembleRelease --no-daemon --stacktrace
+          "$GRADLE_CMD" :app:bundleRelease :app:assembleRelease --no-daemon --no-configuration-cache --max-workers=2 --stacktrace
 
       - name: Clean up upload keystore
         if: always()
