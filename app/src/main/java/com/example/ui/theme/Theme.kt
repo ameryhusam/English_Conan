@@ -1,6 +1,5 @@
 package com.example.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -37,39 +36,39 @@ private val ConanLightColorScheme = lightColorScheme(
 )
 
 private val ConanDarkColorScheme = darkColorScheme(
-    primary = Color(0xFF8FB4FF),
-    onPrimary = DetectiveNavyDark,
-    primaryContainer = DetectiveNavy,
-    onPrimaryContainer = DetectiveNavyContainer,
-    secondary = Color(0xFFFF897D),
-    onSecondary = Color(0xFF680005),
-    secondaryContainer = Color(0xFF93000E),
-    onSecondaryContainer = BowtieCrimsonContainer,
+    primary = ElectricBlue,
+    onPrimary = Color.White,
+    primaryContainer = ElectricBlueContainer,
+    onPrimaryContainer = Color(0xFFD6EBFF),
+    secondary = Color(0xFFFF6B6B),
+    onSecondary = Color(0xFF3E0007),
+    secondaryContainer = Color(0xFF5A1A26),
+    onSecondaryContainer = Color(0xFFFFDAD9),
     tertiary = MagnifierGold,
     onTertiary = Color(0xFF2B1900),
-    tertiaryContainer = Color(0xFF5A3D00),
-    onTertiaryContainer = MagnifierGoldContainer,
-    background = MidnightCanvas,
+    tertiaryContainer = Color(0xFF3E2D12),
+    onTertiaryContainer = Color(0xFFFFE2AE),
+    background = CosmicIndigoBottom,
     onBackground = MidnightText,
-    surface = MidnightSurface,
+    surface = CosmicSurface,
     onSurface = MidnightText,
-    surfaceVariant = MidnightSurfaceHigh,
+    surfaceVariant = CosmicSurfaceHigh,
     onSurfaceVariant = MidnightTextMuted,
-    outline = Color(0xFF334766),
+    outline = CosmicBorder,
     error = Color(0xFFFF8A80),
     onError = Color(0xFF490003)
 )
 
 val ConanShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(32.dp)
 )
 
 @Composable
 fun ConanEnglishTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) ConanDarkColorScheme else ConanLightColorScheme

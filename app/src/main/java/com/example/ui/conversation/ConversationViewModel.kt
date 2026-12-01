@@ -27,6 +27,7 @@ data class ConversationUiState(
     val isFreeChatMode: Boolean = false,
     val customPracticeWord: String? = null,
     val messages: List<ChatMessage> = emptyList(),
+    val suggestedReplies: List<String> = emptyList(),
     val latestReport: PronunciationReport? = null,
     val listenState: SpeechListenState = SpeechListenState.Idle,
     val isSpeechAvailable: Boolean = true,
@@ -39,11 +40,16 @@ class ConversationViewModel(
     private val voiceCoach: VoiceCoachManager
 ) : ViewModel() {
 
+    companion object {
+        const val VOICE_OWNER = "conversation"
+    }
+
     private val _selectedScenario = MutableStateFlow(BasicsCurriculum.scenarios.first())
     private val _turnIndex = MutableStateFlow(0)
     private val _isFreeChat = MutableStateFlow(false)
     private val _customWord = MutableStateFlow<String?>(null)
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
+    private val _suggestedReplies = MutableStateFlow<List<String>>(emptyList())
     private val _latestReport = MutableStateFlow<PronunciationReport?>(null)
     private val _autoVoice = MutableStateFlow(true)
 
@@ -53,11 +59,22 @@ class ConversationViewModel(
         _isFreeChat,
         _customWord,
         _messages,
+        _suggestedReplies,
         _latestReport,
         voiceCoach.listenState,
         voiceCoach.isSpeechRecognitionAvailable,
         _autoVoice
     ) { values ->
+        val rawListenState = values[7] as SpeechListenState
+        val listenState = when (rawListenState) {
+            is SpeechListenState.Listening ->
+                if (rawListenState.owner == VOICE_OWNER) rawListenState else SpeechListenState.Idle
+            is SpeechListenState.Error ->
+                if (rawListenState.owner == VOICE_OWNER) rawListenState else SpeechListenState.Idle
+            is SpeechListenState.Result ->
+                if (rawListenState.owner == VOICE_OWNER) rawListenState else SpeechListenState.Idle
+            SpeechListenState.Idle -> SpeechListenState.Idle
+        }
         @Suppress("UNCHECKED_CAST")
         ConversationUiState(
             scenarios = BasicsCurriculum.scenarios,
@@ -66,10 +83,11 @@ class ConversationViewModel(
             isFreeChatMode = values[2] as Boolean,
             customPracticeWord = values[3] as String?,
             messages = values[4] as List<ChatMessage>,
-            latestReport = values[5] as PronunciationReport?,
-            listenState = values[6] as SpeechListenState,
-            isSpeechAvailable = values[7] as Boolean,
-            autoVoiceFeedback = values[8] as Boolean
+            suggestedReplies = values[5] as List<String>,
+            latestReport = values[6] as PronunciationReport?,
+            listenState = listenState,
+            isSpeechAvailable = values[8] as Boolean,
+            autoVoiceFeedback = values[9] as Boolean
         )
     }.stateIn(
         scope = viewModelScope,
@@ -81,9 +99,9 @@ class ConversationViewModel(
         startScenario(BasicsCurriculum.scenarios.first(), speakPrompt = false)
         viewModelScope.launch {
             voiceCoach.listenState.collect { state ->
-                if (state is SpeechListenState.Result) {
+                if (state is SpeechListenState.Result && state.owner == VOICE_OWNER) {
                     processUserSpeech(state.hypotheses)
-                    voiceCoach.resetListenState()
+                    voiceCoach.resetListenState(VOICE_OWNER)
                 }
             }
         }
@@ -92,6 +110,7 @@ class ConversationViewModel(
     fun selectScenario(scenario: ConversationScenario) {
         _isFreeChat.value = false
         _customWord.value = null
+        _suggestedReplies.value = emptyList()
         startScenario(scenario, speakPrompt = true)
     }
 
@@ -102,11 +121,16 @@ class ConversationViewModel(
         val greeting = ChatMessage(
             id = "free_${System.currentTimeMillis()}",
             isFromConan = true,
-            englishText = "Hello! Say any basic English sentence and I will respond and help you practice.",
-            arabicText = "مرحباً! قل أي جملة إنجليزية بسيطة وسأرد عليك وأساعدك في التدريب.",
+            englishText = "Hello! Speak or type anything in English—I will reply immediately, fix grammar, and check your pronunciation.",
+            arabicText = "أهلاً بك في المحادثة الفورية! تحدث أو اكتب أي جملة إنجليزية وسأرد فوراً مع تصحيح القواعد والنطق.",
             isSampleAiNotice = true
         )
         _messages.value = listOf(greeting)
+        _suggestedReplies.value = listOf(
+            "Hello Conan, how are you?",
+            "I want to improve my pronunciation.",
+            "I like coffee in the morning."
+        )
         if (_autoVoice.value) {
             voiceCoach.speakEnglish(greeting.englishText)
         }
@@ -116,6 +140,7 @@ class ConversationViewModel(
         if (word.isBlank()) return
         _isFreeChat.value = false
         _customWord.value = word.trim()
+        _suggestedReplies.value = emptyList()
         _latestReport.value = null
         val prompt = ChatMessage(
             id = "word_${System.currentTimeMillis()}",
@@ -149,10 +174,11 @@ class ConversationViewModel(
     }
 
     fun toggleMicListening() {
-        if (voiceCoach.listenState.value is SpeechListenState.Listening) {
+        val current = voiceCoach.listenState.value
+        if (current is SpeechListenState.Listening && current.owner == VOICE_OWNER) {
             voiceCoach.stopListening()
         } else {
-            voiceCoach.startListening()
+            voiceCoach.startListening(VOICE_OWNER)
         }
     }
 
@@ -219,21 +245,29 @@ class ConversationViewModel(
 
         if (_isFreeChat.value) {
             val spoken = hypotheses.firstOrNull().orEmpty()
+            val clarityReport = if (spoken.isNotBlank()) {
+                PronunciationEvaluator.evaluate(spoken, hypotheses)
+            } else {
+                null
+            }
             val userMsg = ChatMessage(
                 id = "user_${System.currentTimeMillis()}",
                 isFromConan = false,
-                englishText = spoken
+                englishText = spoken,
+                report = clarityReport
             )
             _messages.value = _messages.value + userMsg
 
             viewModelScope.launch {
                 try {
                     val reply = aiTutorRepository.respondToFreeChat(spoken)
+                    _suggestedReplies.value = reply.suggestedReplies
                     val conanMsg = ChatMessage(
                         id = "conan_free_${System.currentTimeMillis()}",
                         isFromConan = true,
                         englishText = reply.englishReply,
                         arabicText = reply.arabicExplanation,
+                        correctedEnglish = reply.correctedEnglish,
                         isSampleAiNotice = reply.isSampleFallback
                     )
                     _messages.value = _messages.value + conanMsg

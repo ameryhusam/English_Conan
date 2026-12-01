@@ -3,6 +3,8 @@ package com.example.ui.wordbook
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.data.lexicon.LexiconEntry
+import com.example.data.lexicon.OfflineLexicon
 import com.example.data.local.WordEntity
 import com.example.data.repository.LearningRepository
 import com.example.domain.model.WordSource
@@ -16,6 +18,7 @@ import kotlinx.coroutines.launch
 
 enum class WordbookFilter {
     ALL,
+    PERSONAL,
     CAMERA_AND_GALLERY,
     LESSON,
     MASTERED
@@ -25,6 +28,7 @@ data class WordbookUiState(
     val words: List<WordEntity> = emptyList(),
     val totalWordsCount: Int = 0,
     val masteredCount: Int = 0,
+    val personalCount: Int = 0,
     val searchQuery: String = "",
     val activeFilter: WordbookFilter = WordbookFilter.ALL
 )
@@ -45,6 +49,7 @@ class WordbookViewModel(
         val filtered = allWords.filter { word ->
             val matchesFilter = when (filter) {
                 WordbookFilter.ALL -> true
+                WordbookFilter.PERSONAL -> word.source == WordSource.PERSONAL.name
                 WordbookFilter.CAMERA_AND_GALLERY ->
                     word.source == WordSource.CAMERA.name || word.source == WordSource.GALLERY.name
                 WordbookFilter.LESSON -> word.source == WordSource.LESSON.name
@@ -52,7 +57,8 @@ class WordbookViewModel(
             }
             val matchesQuery = query.isBlank() ||
                 word.englishWord.contains(query, ignoreCase = true) ||
-                word.arabicTranslation.contains(query, ignoreCase = true)
+                word.arabicTranslation.contains(query, ignoreCase = true) ||
+                word.exampleEnglish.contains(query, ignoreCase = true)
             matchesFilter && matchesQuery
         }
 
@@ -60,6 +66,7 @@ class WordbookViewModel(
             words = filtered,
             totalWordsCount = allWords.size,
             masteredCount = allWords.count { it.mastered },
+            personalCount = allWords.count { it.source == WordSource.PERSONAL.name },
             searchQuery = query,
             activeFilter = filter
         )
@@ -77,6 +84,52 @@ class WordbookViewModel(
         _activeFilter.value = filter
     }
 
+    fun lookupLexiconSuggestion(englishWord: String): LexiconEntry? {
+        return OfflineLexicon.lookup(englishWord)
+    }
+
+    fun addCustomWord(
+        englishWord: String,
+        arabicTranslation: String,
+        phonetic: String,
+        partOfSpeech: String,
+        exampleEnglish: String,
+        exampleArabic: String
+    ) {
+        viewModelScope.launch {
+            repository.saveCustomWord(
+                englishWord = englishWord,
+                arabicTranslation = arabicTranslation,
+                phonetic = phonetic,
+                partOfSpeech = partOfSpeech,
+                exampleEnglish = exampleEnglish,
+                exampleArabic = exampleArabic
+            )
+        }
+    }
+
+    fun updateCustomWord(
+        id: Long,
+        englishWord: String,
+        arabicTranslation: String,
+        phonetic: String,
+        partOfSpeech: String,
+        exampleEnglish: String,
+        exampleArabic: String
+    ) {
+        viewModelScope.launch {
+            repository.updateCustomWord(
+                id = id,
+                englishWord = englishWord,
+                arabicTranslation = arabicTranslation,
+                phonetic = phonetic,
+                partOfSpeech = partOfSpeech,
+                exampleEnglish = exampleEnglish,
+                exampleArabic = exampleArabic
+            )
+        }
+    }
+
     fun toggleMastered(word: WordEntity) {
         viewModelScope.launch {
             repository.toggleMastered(word.id, !word.mastered)
@@ -89,8 +142,8 @@ class WordbookViewModel(
         }
     }
 
-    fun speakWord(text: String) {
-        voiceCoach.speakEnglish(text, slow = false)
+    fun speakWord(text: String, slow: Boolean = false) {
+        voiceCoach.speakEnglish(text, slow = slow)
     }
 
     class Factory(

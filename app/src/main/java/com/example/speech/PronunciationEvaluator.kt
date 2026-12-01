@@ -1,5 +1,6 @@
 package com.example.speech
 
+import com.example.domain.model.PhonemeFeedback
 import com.example.domain.model.PronunciationReport
 import com.example.domain.model.WordEvaluation
 import com.example.domain.model.WordMatchStatus
@@ -26,6 +27,22 @@ object PronunciationEvaluator {
         "can't" to "can not",
         "cannot" to "can not",
         "won't" to "will not",
+        "i've" to "i have",
+        "you've" to "you have",
+        "we've" to "we have",
+        "they've" to "they have",
+        "i'll" to "i will",
+        "you'll" to "you will",
+        "we'll" to "we will",
+        "she'll" to "she will",
+        "he'll" to "he will",
+        "isn't" to "is not",
+        "aren't" to "are not",
+        "wasn't" to "was not",
+        "weren't" to "were not",
+        "wouldn't" to "would not",
+        "shouldn't" to "should not",
+        "couldn't" to "could not",
         "o'clock" to "oclock"
     )
 
@@ -43,7 +60,10 @@ object PronunciationEvaluator {
                 conanFeedbackArabic = "لا توجد جملة مستهدفة للمقارنة.",
                 conanFeedbackEnglish = "No target phrase to evaluate.",
                 spokenCorrectionScript = "",
-                tipsArabic = emptyList()
+                tipsArabic = emptyList(),
+                clarityScore = 0,
+                fluencyScore = 0,
+                phonemeChecks = emptyList()
             )
         }
 
@@ -58,7 +78,10 @@ object PronunciationEvaluator {
                 conanFeedbackArabic = "لم أسمع أي صوت واضح! قرّب الهاتف وحاول نطق الجملة بصوت مسموع.",
                 conanFeedbackEnglish = "I could not hear any words. Please try speaking a little louder.",
                 spokenCorrectionScript = "Try again! Listen carefully: $targetPhrase",
-                tipsArabic = listOf("تحدث بوضوح وبسرعة متوسطة بالقرب من الميكروفون.")
+                tipsArabic = listOf("تحدث بوضوح وبسرعة متوسطة بالقرب من الميكروفون."),
+                clarityScore = 0,
+                fluencyScore = 0,
+                phonemeChecks = analyzePhonemes(missed)
             )
         }
 
@@ -80,10 +103,24 @@ object PronunciationEvaluator {
             (sum.toDouble() / wordEvaluations.size).roundToInt().coerceIn(0, 100)
         }
 
-        val tips = wordEvaluations
-            .mapNotNull { it.tipArabic }
+        val exactCount = wordEvaluations.count { it.status == WordMatchStatus.EXACT }
+        val nonMissedCount = wordEvaluations.count { it.status != WordMatchStatus.MISSED }
+        val clarityScore = if (wordEvaluations.isEmpty()) 0 else {
+            ((exactCount * 100 + wordEvaluations.count { it.status == WordMatchStatus.CLOSE } * 62).toDouble() / wordEvaluations.size)
+                .roundToInt().coerceIn(0, 100)
+        }
+        val fluencyScore = if (wordEvaluations.isEmpty()) 0 else {
+            val completeness = (nonMissedCount.toDouble() / wordEvaluations.size) * 100.0
+            val lengthPenalty = kotlin.math.abs(spokenWords.size - targetWords.size) * 6
+            (completeness - lengthPenalty).roundToInt().coerceIn(0, 100)
+        }
+
+        val phonemeChecks = analyzePhonemes(wordEvaluations)
+
+        val tips = (wordEvaluations.mapNotNull { it.tipArabic } +
+            phonemeChecks.filter { it.status != WordMatchStatus.EXACT }.map { it.tipArabic })
             .distinct()
-            .take(3)
+            .take(4)
 
         val problemWords = wordEvaluations
             .filter { it.status != WordMatchStatus.EXACT }
@@ -126,8 +163,74 @@ object PronunciationEvaluator {
             conanFeedbackArabic = feedbackAr,
             conanFeedbackEnglish = feedbackEn,
             spokenCorrectionScript = spokenScript,
-            tipsArabic = tips
+            tipsArabic = tips,
+            clarityScore = clarityScore,
+            fluencyScore = fluencyScore,
+            phonemeChecks = phonemeChecks
         )
+    }
+
+    private fun analyzePhonemes(evaluations: List<WordEvaluation>): List<PhonemeFeedback> {
+        val checks = mutableListOf<PhonemeFeedback>()
+
+        fun evaluateSound(
+            symbol: String,
+            nameArabic: String,
+            tipArabic: String,
+            predicate: (WordEvaluation) -> Boolean
+        ) {
+            val matching = evaluations.filter(predicate)
+            if (matching.isEmpty()) return
+            val status = when {
+                matching.all { it.status == WordMatchStatus.EXACT } -> WordMatchStatus.EXACT
+                matching.any { it.status == WordMatchStatus.MISSED } &&
+                    matching.none { it.status == WordMatchStatus.EXACT } -> WordMatchStatus.MISSED
+                else -> WordMatchStatus.CLOSE
+            }
+            checks.add(PhonemeFeedback(symbol, nameArabic, status, tipArabic))
+        }
+
+        evaluateSound(
+            symbol = "/θ/ /ð/",
+            nameArabic = "صوت TH",
+            tipArabic = "أخرج طرف اللسان قليلاً بين الأسنان الأمامية عند نطق (th)."
+        ) { it.targetWord.contains("th") }
+
+        evaluateSound(
+            symbol = "/p/",
+            nameArabic = "صوت P",
+            tipArabic = "انطق (P) مع دفعة هواء واضحة من الشفتين لتمييزه عن (B)."
+        ) { it.targetWord.contains("p") && !it.targetWord.contains("ph") }
+
+        evaluateSound(
+            symbol = "/v/",
+            nameArabic = "صوت V",
+            tipArabic = "لامس الشفة السفلى بالأسنان العليا مع اهتزاز الحنجرة لصوت (V)."
+        ) { it.targetWord.contains("v") }
+
+        evaluateSound(
+            symbol = "/ŋ/",
+            nameArabic = "نهاية -ing",
+            tipArabic = "اختم كلمات (-ing) بصوت أنفي ناعم دون تشديد حرف G."
+        ) { it.targetWord.endsWith("ing") && it.targetWord.length > 4 }
+
+        evaluateSound(
+            symbol = "Silent",
+            nameArabic = "حروف صامتة",
+            tipArabic = "تجاوز الحروف الصامتة مثل (k في know، w في write، gh في right)."
+        ) {
+            it.targetWord.startsWith("kn") ||
+                it.targetWord.startsWith("wr") ||
+                it.targetWord.contains("gh")
+        }
+
+        evaluateSound(
+            symbol = "/r/",
+            nameArabic = "صوت R",
+            tipArabic = "اثنِ طرف اللسان للخلف قليلاً دون لمس سقف الفم لنطق (R) الإنجليزية."
+        ) { it.targetWord.contains("r") }
+
+        return checks.take(4)
     }
 
     internal fun tokenize(input: String): List<String> {
@@ -156,7 +259,6 @@ object PronunciationEvaluator {
     private fun alignWords(target: List<String>, spoken: List<String>): List<WordEvaluation> {
         val usedIndices = mutableSetOf<Int>()
         return target.mapIndexed { idx, tWord ->
-            // Look in a local window first, then fallback to whole sentence
             val searchOrder = buildList {
                 for (offset in 0..max(target.size, spoken.size)) {
                     if (idx + offset < spoken.size) add(idx + offset)
@@ -171,11 +273,9 @@ object PronunciationEvaluator {
             for (sIdx in searchOrder) {
                 if (sIdx in usedIndices) continue
                 val sWord = spoken[sIdx]
-                if (tWord == sWord || phoneticKey(tWord) == phoneticKey(sWord) && levenshtein(tWord, sWord) <= 1) {
-                    if (tWord == sWord) {
-                        exactIdx = sIdx
-                        break
-                    }
+                if (tWord == sWord) {
+                    exactIdx = sIdx
+                    break
                 }
                 val sim = wordSimilarity(tWord, sWord)
                 if (sim >= 0.55 && sim > bestCloseSim) {

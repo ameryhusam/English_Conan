@@ -15,9 +15,21 @@ import java.util.Locale
 
 sealed interface SpeechListenState {
     data object Idle : SpeechListenState
-    data class Listening(val partialText: String = "", val rmsDb: Float = 0f) : SpeechListenState
-    data class Result(val hypotheses: List<String>) : SpeechListenState
-    data class Error(val messageArabic: String) : SpeechListenState
+    data class Listening(
+        val owner: String = "",
+        val partialText: String = "",
+        val rmsDb: Float = 0f
+    ) : SpeechListenState
+
+    data class Result(
+        val owner: String = "",
+        val hypotheses: List<String>
+    ) : SpeechListenState
+
+    data class Error(
+        val owner: String = "",
+        val messageArabic: String
+    ) : SpeechListenState
 }
 
 class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
@@ -26,8 +38,11 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
 
     private var tts: TextToSpeech? = TextToSpeech(appContext, this)
     private var ttsReady = false
+    private var pendingTtsText: String? = null
+    private var pendingTtsSlow: Boolean = false
 
     private var speechRecognizer: SpeechRecognizer? = null
+    private var activeOwner: String = ""
 
     private val _isAvailable = MutableStateFlow(
         SpeechRecognizer.isRecognitionAvailable(appContext)
@@ -72,49 +87,73 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
                     _isSpeakingTts.value = false
                 }
             })
+
+            val queued = pendingTtsText
+            val queuedSlow = pendingTtsSlow
+            pendingTtsText = null
+            if (ttsReady && !queued.isNullOrBlank()) {
+                speakEnglish(queued, slow = queuedSlow)
+            }
         } else {
             ttsReady = false
+            pendingTtsText = null
         }
     }
 
     fun speakEnglish(text: String, slow: Boolean = false) {
-        if (!ttsReady || text.isBlank()) return
+        if (text.isBlank()) return
+        if (!ttsReady) {
+            pendingTtsText = text
+            pendingTtsSlow = slow
+            return
+        }
         tts?.setSpeechRate(if (slow) 0.70f else 0.98f)
         tts?.setPitch(1.02f)
         _isSpeakingTts.value = true
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "conan_tts_${System.currentTimeMillis()}")
+        val status = tts?.speak(
+            text,
+            TextToSpeech.QUEUE_FLUSH,
+            null,
+            "conan_tts_${System.currentTimeMillis()}"
+        )
+        if (status != TextToSpeech.SUCCESS) {
+            _isSpeakingTts.value = false
+        }
     }
 
     fun stopSpeaking() {
+        pendingTtsText = null
         tts?.stop()
         _isSpeakingTts.value = false
     }
 
-    fun startListening() {
+    fun startListening(owner: String = "default") {
         val available = SpeechRecognizer.isRecognitionAvailable(appContext)
         _isAvailable.value = available
         if (!available) {
             _listenState.value = SpeechListenState.Error(
-                "خدمة التعرف على الصوت غير متاحة على هذا الجهاز، يمكنك استخدام مربع الكتابة بالأسفل للمقارنة."
+                owner = owner,
+                messageArabic = "خدمة التعرف على الصوت غير متاحة على هذا الجهاز، يمكنك استخدام مربع الكتابة بالأسفل للمقارنة."
             )
             return
         }
 
         stopSpeaking()
         stopListeningInternal()
+        activeOwner = owner
 
         val recognizer = SpeechRecognizer.createSpeechRecognizer(appContext)
         speechRecognizer = recognizer
         recognizer.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
-                _listenState.value = SpeechListenState.Listening()
+                _listenState.value = SpeechListenState.Listening(owner = owner)
             }
 
             override fun onBeginningOfSpeech() {}
 
             override fun onRmsChanged(rmsdB: Float) {
                 val current = _listenState.value
-                if (current is SpeechListenState.Listening) {
+                if (current is SpeechListenState.Listening && current.owner == owner) {
                     _listenState.value = current.copy(rmsDb = rmsdB.coerceIn(0f, 12f))
                 }
             }
@@ -124,6 +163,7 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
             override fun onEndOfSpeech() {}
 
             override fun onError(error: Int) {
+                if (activeOwner != owner) return
                 val msg = when (error) {
                     SpeechRecognizer.ERROR_AUDIO -> "مشكلة في تسجيل الصوت من الميكروفون."
                     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "يرجى منح إذن الميكروفون أولاً."
@@ -133,28 +173,33 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
                     SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "انتهى وقت الاستماع قبل سماع صوتك، اضغط وحاول مجدداً."
                     else -> "تعذّر الاستماع حالياً (رمز $error). يمكنك المحاولة مجدداً أو كتابة النطق."
                 }
-                _listenState.value = SpeechListenState.Error(msg)
+                _listenState.value = SpeechListenState.Error(owner = owner, messageArabic = msg)
             }
 
             override fun onResults(results: Bundle?) {
+                if (activeOwner != owner) return
                 val matches = results
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.filter { it.isNotBlank() }
                     ?: emptyList()
                 if (matches.isEmpty()) {
-                    _listenState.value = SpeechListenState.Error("لم يتم التقاط كلمات إنجليزية واضحة.")
+                    _listenState.value = SpeechListenState.Error(
+                        owner = owner,
+                        messageArabic = "لم يتم التقاط كلمات إنجليزية واضحة."
+                    )
                 } else {
-                    _listenState.value = SpeechListenState.Result(matches)
+                    _listenState.value = SpeechListenState.Result(owner = owner, hypotheses = matches)
                 }
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
+                if (activeOwner != owner) return
                 val partial = partialResults
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
                     .orEmpty()
                 val current = _listenState.value
-                if (current is SpeechListenState.Listening && partial.isNotBlank()) {
+                if (current is SpeechListenState.Listening && current.owner == owner && partial.isNotBlank()) {
                     _listenState.value = current.copy(partialText = partial)
                 }
             }
@@ -170,16 +215,39 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
         }
 
-        _listenState.value = SpeechListenState.Listening()
+        _listenState.value = SpeechListenState.Listening(owner = owner)
         recognizer.startListening(intent)
     }
 
     fun stopListening() {
-        speechRecognizer?.stopListening()
+        val recognizer = speechRecognizer
+        if (recognizer == null) {
+            _listenState.value = SpeechListenState.Idle
+        } else {
+            recognizer.stopListening()
+        }
     }
 
-    fun resetListenState() {
+    fun cancelListening() {
+        activeOwner = ""
+        stopListeningInternal()
         _listenState.value = SpeechListenState.Idle
+    }
+
+    fun resetListenState(owner: String? = null) {
+        if (owner == null) {
+            _listenState.value = SpeechListenState.Idle
+            return
+        }
+        val stateOwner = when (val s = _listenState.value) {
+            is SpeechListenState.Listening -> s.owner
+            is SpeechListenState.Result -> s.owner
+            is SpeechListenState.Error -> s.owner
+            SpeechListenState.Idle -> null
+        }
+        if (stateOwner == owner) {
+            _listenState.value = SpeechListenState.Idle
+        }
     }
 
     private fun stopListeningInternal() {
@@ -189,6 +257,8 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
     }
 
     fun release() {
+        pendingTtsText = null
+        activeOwner = ""
         stopListeningInternal()
         tts?.stop()
         tts?.shutdown()

@@ -7,6 +7,7 @@ import com.example.data.curriculum.BasicsCurriculum
 import com.example.data.local.LessonProgressEntity
 import com.example.data.repository.LearningRepository
 import com.example.domain.model.BasicsLesson
+import com.example.domain.model.CefrLevel
 import com.example.domain.model.LessonPhrase
 import com.example.domain.model.PronunciationReport
 import com.example.domain.model.WordSource
@@ -16,13 +17,14 @@ import com.example.speech.VoiceCoachManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class BasicsUiState(
+    val selectedLevel: CefrLevel = CefrLevel.A1,
     val lessons: List<BasicsLesson> = BasicsCurriculum.lessons,
+    val levelLessons: List<BasicsLesson> = BasicsCurriculum.lessons.filter { it.cefrLevel == CefrLevel.A1 },
     val progressByLesson: Map<String, LessonProgressEntity> = emptyMap(),
     val wordsSavedCount: Int = 0,
     val selectedLesson: BasicsLesson? = null,
@@ -38,12 +40,18 @@ class BasicsViewModel(
     private val voiceCoach: VoiceCoachManager
 ) : ViewModel() {
 
+    companion object {
+        const val VOICE_OWNER = "basics"
+    }
+
+    private val _selectedLevel = MutableStateFlow(CefrLevel.A1)
     private val _selectedLesson = MutableStateFlow<BasicsLesson?>(null)
     private val _practicingPhrase = MutableStateFlow<LessonPhrase?>(null)
     private val _latestReport = MutableStateFlow<PronunciationReport?>(null)
     private val _savedNotice = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<BasicsUiState> = combine(
+        _selectedLevel,
         repository.lessonProgress,
         repository.savedWords,
         _selectedLesson,
@@ -53,19 +61,31 @@ class BasicsViewModel(
         voiceCoach.isSpeechRecognitionAvailable,
         _savedNotice
     ) { values ->
+        val selectedLevel = values[0] as CefrLevel
         @Suppress("UNCHECKED_CAST")
-        val progressList = values[0] as List<LessonProgressEntity>
+        val progressList = values[1] as List<LessonProgressEntity>
         @Suppress("UNCHECKED_CAST")
-        val words = values[1] as List<*>
-        val selectedLesson = values[2] as BasicsLesson?
-        val practicingPhrase = values[3] as LessonPhrase?
-        val latestReport = values[4] as PronunciationReport?
-        val listenState = values[5] as SpeechListenState
-        val isSpeechAvail = values[6] as Boolean
-        val savedNotice = values[7] as String?
+        val words = values[2] as List<*>
+        val selectedLesson = values[3] as BasicsLesson?
+        val practicingPhrase = values[4] as LessonPhrase?
+        val latestReport = values[5] as PronunciationReport?
+        val rawListenState = values[6] as SpeechListenState
+        val listenState = when (rawListenState) {
+            is SpeechListenState.Listening ->
+                if (rawListenState.owner == VOICE_OWNER) rawListenState else SpeechListenState.Idle
+            is SpeechListenState.Error ->
+                if (rawListenState.owner == VOICE_OWNER) rawListenState else SpeechListenState.Idle
+            is SpeechListenState.Result ->
+                if (rawListenState.owner == VOICE_OWNER) rawListenState else SpeechListenState.Idle
+            SpeechListenState.Idle -> SpeechListenState.Idle
+        }
+        val isSpeechAvail = values[7] as Boolean
+        val savedNotice = values[8] as String?
 
         BasicsUiState(
+            selectedLevel = selectedLevel,
             lessons = BasicsCurriculum.lessons,
+            levelLessons = BasicsCurriculum.lessons.filter { it.cefrLevel == selectedLevel },
             progressByLesson = progressList.associateBy { it.lessonId },
             wordsSavedCount = words.size,
             selectedLesson = selectedLesson,
@@ -84,13 +104,17 @@ class BasicsViewModel(
     init {
         viewModelScope.launch {
             voiceCoach.listenState.collect { state ->
-                val phrase = _practicingPhrase.value ?: return@collect
-                if (state is SpeechListenState.Result) {
+                if (state is SpeechListenState.Result && state.owner == VOICE_OWNER) {
+                    val phrase = _practicingPhrase.value ?: return@collect
                     evaluateSpokenHypotheses(phrase, state.hypotheses)
-                    voiceCoach.resetListenState()
+                    voiceCoach.resetListenState(VOICE_OWNER)
                 }
             }
         }
+    }
+
+    fun selectLevel(level: CefrLevel) {
+        _selectedLevel.value = level
     }
 
     fun openLesson(lesson: BasicsLesson) {
@@ -104,20 +128,20 @@ class BasicsViewModel(
         _practicingPhrase.value = null
         _latestReport.value = null
         voiceCoach.stopListening()
-        voiceCoach.resetListenState()
+        voiceCoach.resetListenState(VOICE_OWNER)
     }
 
     fun selectPhraseForPractice(phrase: LessonPhrase) {
         _practicingPhrase.value = phrase
         _latestReport.value = null
-        voiceCoach.resetListenState()
+        voiceCoach.resetListenState(VOICE_OWNER)
     }
 
     fun dismissPracticeSheet() {
         _practicingPhrase.value = null
         _latestReport.value = null
         voiceCoach.stopListening()
-        voiceCoach.resetListenState()
+        voiceCoach.resetListenState(VOICE_OWNER)
     }
 
     fun speakPhrase(text: String, slow: Boolean) {
@@ -125,11 +149,12 @@ class BasicsViewModel(
     }
 
     fun toggleMicListening() {
-        if (voiceCoach.listenState.value is SpeechListenState.Listening) {
+        val current = voiceCoach.listenState.value
+        if (current is SpeechListenState.Listening && current.owner == VOICE_OWNER) {
             voiceCoach.stopListening()
         } else {
             _latestReport.value = null
-            voiceCoach.startListening()
+            voiceCoach.startListening(VOICE_OWNER)
         }
     }
 
@@ -141,7 +166,7 @@ class BasicsViewModel(
     fun saveKeyWord(englishWord: String) {
         viewModelScope.launch {
             repository.saveLessonWord(englishWord, WordSource.LESSON)
-            _savedNotice.value = "تم حفظ \"$englishWord\" في مفكرة الكلمات!"
+            _savedNotice.value = "تم حفظ \"$englishWord\" في قاموسك الشخصي!"
         }
     }
 
@@ -159,14 +184,13 @@ class BasicsViewModel(
         val lesson = _selectedLesson.value ?: return
         viewModelScope.launch {
             val currentProgress = uiState.value.progressByLesson[lesson.id]
-            val phraseIndex = lesson.phrases.indexOfFirst { it.id == phrase.id } + 1
-            val newCompleted = maxOf(currentProgress?.completedPhrases ?: 0, if (report.scorePercent >= 60) phraseIndex else 0)
-            val newBest = maxOf(currentProgress?.bestScore ?: 0, report.scorePercent)
-            repository.updateLessonProgress(
+            repository.recordLessonPhraseProgress(
                 lessonId = lesson.id,
-                completedPhrases = newCompleted.coerceAtMost(lesson.phrases.size),
+                phraseId = phrase.id,
                 totalPhrases = lesson.phrases.size,
-                bestScore = newBest
+                score = report.scorePercent,
+                previousBestScore = currentProgress?.bestScore ?: 0,
+                previousCompletedCount = currentProgress?.completedPhrases ?: 0
             )
         }
     }

@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,26 +20,33 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.books.PdfBookPageRenderer
 import com.example.data.ai.LocalFallbackAiTutorRepository
 import com.example.data.local.AppDatabase
 import com.example.data.repository.LearningRepository
+import com.example.data.repository.SharedPreferencesPracticedPhraseStore
 import com.example.ocr.OcrProcessor
 import com.example.speech.VoiceCoachManager
 import com.example.ui.basics.BasicsScreen
 import com.example.ui.basics.BasicsViewModel
+import com.example.ui.components.ConanSmartAssistantOverlay
 import com.example.ui.conversation.ConversationScreen
 import com.example.ui.conversation.ConversationViewModel
 import com.example.ui.navigation.BottomNavDestination
@@ -48,6 +56,8 @@ import com.example.ui.scanner.ScannerViewModel
 import com.example.ui.theme.ConanEnglishTheme
 import com.example.ui.wordbook.WordbookScreen
 import com.example.ui.wordbook.WordbookViewModel
+import com.example.ui.yemen7.YemeniTutorScreen
+import com.example.ui.yemen7.YemeniTutorViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,10 +75,15 @@ class MainActivity : ComponentActivity() {
 fun ConanEnglishApp() {
     val context = LocalContext.current.applicationContext
     val database = remember { AppDatabase.getInstance(context) }
-    val repository = remember { LearningRepository(database.wordDao(), database.lessonProgressDao()) }
+    val phraseStore = remember { SharedPreferencesPracticedPhraseStore(context) }
+    val repository = remember { LearningRepository(database.wordDao(), database.lessonProgressDao(), phraseStore) }
     val aiTutorRepository = remember { LocalFallbackAiTutorRepository() }
     val ocrProcessor = remember { OcrProcessor(context) }
+    val pdfRenderer = remember { PdfBookPageRenderer(context) }
     val voiceCoach = remember { VoiceCoachManager(context) }
+
+    val isSpeakingTts by voiceCoach.isSpeakingTts.collectAsStateWithLifecycle()
+    val globalListenState by voiceCoach.listenState.collectAsStateWithLifecycle()
 
     DisposableEffect(voiceCoach) {
         onDispose {
@@ -76,6 +91,9 @@ fun ConanEnglishApp() {
         }
     }
 
+    val yemenTutorViewModel: YemeniTutorViewModel = viewModel(
+        factory = YemeniTutorViewModel.Factory(pdfRenderer, repository, voiceCoach)
+    )
     val basicsViewModel: BasicsViewModel = viewModel(
         factory = BasicsViewModel.Factory(repository, voiceCoach)
     )
@@ -91,7 +109,11 @@ fun ConanEnglishApp() {
 
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route ?: ConanRoutes.BASICS
+    val currentRoute = backStackEntry?.destination?.route ?: ConanRoutes.YEMEN_7TH
+
+    LaunchedEffect(currentRoute) {
+        voiceCoach.cancelListening()
+    }
 
     val navigateToTab: (String) -> Unit = { route ->
         navController.navigate(route) {
@@ -115,7 +137,7 @@ fun ConanEnglishApp() {
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 if (!useNavigationRail) {
-                    NavigationBar {
+                    NavigationBar(containerColor = com.example.ui.theme.CosmicSurface) {
                         BottomNavDestination.entries.forEach { dest ->
                             val selected = currentRoute == dest.route
                             NavigationBarItem(
@@ -127,7 +149,13 @@ fun ConanEnglishApp() {
                                         contentDescription = stringResource(dest.labelRes)
                                     )
                                 },
-                                label = { Text(stringResource(dest.labelRes)) },
+                                label = {
+                                    Text(
+                                        text = stringResource(dest.labelRes),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 modifier = Modifier.testTag(dest.testTag)
                             )
                         }
@@ -141,7 +169,7 @@ fun ConanEnglishApp() {
                     .padding(innerPadding)
             ) {
                 if (useNavigationRail) {
-                    NavigationRail {
+                    NavigationRail(containerColor = com.example.ui.theme.CosmicSurface) {
                         BottomNavDestination.entries.forEach { dest ->
                             val selected = currentRoute == dest.route
                             NavigationRailItem(
@@ -153,36 +181,61 @@ fun ConanEnglishApp() {
                                         contentDescription = stringResource(dest.labelRes)
                                     )
                                 },
-                                label = { Text(stringResource(dest.labelRes)) },
+                                label = {
+                                    Text(
+                                        text = stringResource(dest.labelRes),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 modifier = Modifier.testTag(dest.testTag)
                             )
                         }
                     }
                 }
 
-                NavHost(
-                    navController = navController,
-                    startDestination = ConanRoutes.BASICS,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    composable(ConanRoutes.BASICS) {
-                        BasicsScreen(viewModel = basicsViewModel)
+                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = ConanRoutes.YEMEN_7TH,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        composable(ConanRoutes.YEMEN_7TH) {
+                            YemeniTutorScreen(viewModel = yemenTutorViewModel)
+                        }
+                        composable(ConanRoutes.BASICS) {
+                            BasicsScreen(viewModel = basicsViewModel)
+                        }
+                        composable(ConanRoutes.SPEAK) {
+                            ConversationScreen(viewModel = conversationViewModel)
+                        }
+                        composable(ConanRoutes.SCANNER) {
+                            ScannerScreen(
+                                viewModel = scannerViewModel,
+                                onPracticeWord = practiceWordInConversation
+                            )
+                        }
+                        composable(ConanRoutes.WORDBOOK) {
+                            WordbookScreen(
+                                viewModel = wordbookViewModel,
+                                onPracticeWord = practiceWordInConversation
+                            )
+                        }
                     }
-                    composable(ConanRoutes.SPEAK) {
-                        ConversationScreen(viewModel = conversationViewModel)
-                    }
-                    composable(ConanRoutes.SCANNER) {
-                        ScannerScreen(
-                            viewModel = scannerViewModel,
-                            onPracticeWord = practiceWordInConversation
-                        )
-                    }
-                    composable(ConanRoutes.WORDBOOK) {
-                        WordbookScreen(
-                            viewModel = wordbookViewModel,
-                            onPracticeWord = practiceWordInConversation
-                        )
-                    }
+
+                    ConanSmartAssistantOverlay(
+                        currentRoute = currentRoute,
+                        isSpeakingTts = isSpeakingTts,
+                        listenState = globalListenState,
+                        onNavigateToRoute = navigateToTab,
+                        onSpeakEnglish = { text -> voiceCoach.speakEnglish(text, slow = false) },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(
+                                end = 14.dp,
+                                bottom = if (currentRoute == ConanRoutes.SPEAK) 190.dp else 14.dp
+                            )
+                    )
                 }
             }
         }

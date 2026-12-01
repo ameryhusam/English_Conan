@@ -30,7 +30,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -65,11 +67,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.domain.model.ChatMessage
 import com.example.speech.SpeechListenState
+import com.example.ui.components.CosmicBackdrop
 import com.example.ui.components.LocalModeNoticeBanner
 import com.example.ui.components.PronunciationReportCard
 import com.example.ui.components.SpeechMicButton
-import com.example.ui.theme.BowtieCrimson
+import com.example.ui.theme.ClueEmerald
+import com.example.ui.theme.ClueEmeraldContainer
+import com.example.ui.theme.CosmicBorder
+import com.example.ui.theme.CosmicSurface
+import com.example.ui.theme.CosmicSurfaceHigh
+import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.MagnifierGold
+import com.example.ui.theme.NeonAqua
 import com.example.ui.theme.PlusJakartaFontFamily
 
 @Composable
@@ -103,278 +112,300 @@ fun ConversationScreen(
         }
     }
 
-    Column(
-        modifier = modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    CosmicBackdrop(modifier = modifier) {
         Column(
-            modifier = Modifier
-                .widthIn(max = 720.dp)
-                .fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top Conan Listening Header
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.conan_listening_avatar_1796055549585),
-                            contentDescription = "كونان يستمع لنطقك",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFFFF8EE))
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.speak_title),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = if (state.customPracticeWord != null) {
-                                    "تدريب نطق: ${state.customPracticeWord}"
-                                } else if (state.isFreeChatMode) {
-                                    "وضع المحادثة الحرة (محلي)"
-                                } else {
-                                    state.selectedScenario.titleArabic
-                                },
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        IconButton(
-                            onClick = { viewModel.toggleAutoVoice() },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("toggle_auto_voice_button")
-                        ) {
-                            Icon(
-                                imageVector = if (state.autoVoiceFeedback) {
-                                    Icons.AutoMirrored.Filled.VolumeUp
-                                } else {
-                                    Icons.AutoMirrored.Filled.VolumeOff
-                                },
-                                contentDescription = "تبديل النطق الصوتي التلقائي",
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(state.scenarios, key = { it.id }) { scenario ->
-                            FilterChip(
-                                selected = !state.isFreeChatMode &&
-                                    state.customPracticeWord == null &&
-                                    state.selectedScenario.id == scenario.id,
-                                onClick = { viewModel.selectScenario(scenario) },
-                                label = { Text(scenario.titleArabic) }
-                            )
-                        }
-                        item {
-                            FilterChip(
-                                selected = state.isFreeChatMode,
-                                onClick = { viewModel.enableFreeChatMode() },
-                                label = { Text("محادثة حرة (محلي)") }
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Messages & Inline Pronunciation Reports
-            LazyColumn(
-                state = listState,
+            Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .widthIn(max = 720.dp)
+                    .fillMaxSize()
             ) {
-                if (state.isFreeChatMode) {
-                    item {
-                        LocalModeNoticeBanner(compact = true)
-                    }
-                }
-
-                items(state.messages, key = { it.id }) { msg ->
-                    ChatBubbleItem(
-                        message = msg,
-                        onSpeak = { text, slow -> viewModel.speakText(text, slow) }
-                    )
-                }
-            }
-
-            // Bottom Hint + Microphone + Fallback Input Controls
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 4.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                // Top Conan Listening Header
+                Surface(
+                    color = CosmicSurface.copy(alpha = 0.94f),
+                    tonalElevation = 2.dp,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    if (!state.isFreeChatMode && state.customPracticeWord == null) {
-                        val turn = state.selectedScenario.turns.getOrNull(state.currentTurnIndex)
-                        if (turn != null) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Lightbulb,
-                                        contentDescription = null,
-                                        tint = MagnifierGold,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "الجملة المقترحة: ${turn.expectedReplyEnglish}",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontFamily = PlusJakartaFontFamily
-                                        )
-                                        Text(
-                                            text = turn.hintArabic,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = { viewModel.speakText(turn.expectedReplyEnglish, slow = true) },
-                                        modifier = Modifier.minimumInteractiveComponentSize()
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                            contentDescription = "استماع للجملة المقترحة ببطء"
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (!hasMicPermission) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text(
-                                text = stringResource(R.string.mic_permission_needed),
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.weight(1f)
+                            Image(
+                                painter = painterResource(id = R.drawable.conan_listening_avatar_1796055549585),
+                                contentDescription = "كونان يستمع لنطقك",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFFFF8EE))
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            OutlinedButton(
-                                onClick = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
-                                modifier = Modifier.minimumInteractiveComponentSize()
-                            ) {
-                                Text(stringResource(R.string.grant_mic_permission))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.speak_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = if (state.customPracticeWord != null) {
+                                        "تدريب نطق: ${state.customPracticeWord}"
+                                    } else if (state.isFreeChatMode) {
+                                        "وضع المحادثة الفورية + التصحيح النحوي"
+                                    } else {
+                                        state.selectedScenario.titleArabic
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = NeonAqua
+                                )
                             }
-                        }
-                    }
-
-                    val listenState = state.listenState
-                    if (listenState is SpeechListenState.Listening) {
-                        Text(
-                            text = if (listenState.partialText.isNotBlank()) {
-                                "أسمع الآن: \"${listenState.partialText}\""
-                            } else {
-                                stringResource(R.string.listening_now)
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                            color = BowtieCrimson
-                        )
-                    } else if (listenState is SpeechListenState.Error) {
-                        Text(
-                            text = listenState.messageArabic,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SpeechMicButton(
-                            isListening = listenState is SpeechListenState.Listening,
-                            rmsDb = (listenState as? SpeechListenState.Listening)?.rmsDb ?: 0f,
-                            onClick = {
-                                if (hasMicPermission) {
-                                    viewModel.toggleMicListening()
-                                } else {
-                                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            testTag = "conversation_mic_button"
-                        )
-                        if (!state.isFreeChatMode && state.customPracticeWord == null) {
-                            OutlinedButton(
-                                onClick = { viewModel.nextTurn() },
+                            IconButton(
+                                onClick = { viewModel.toggleAutoVoice() },
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .testTag("conversation_next_turn_button")
+                                    .testTag("toggle_auto_voice_button")
                             ) {
-                                Text("التالي")
-                                Spacer(modifier = Modifier.width(4.dp))
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
+                                    imageVector = if (state.autoVoiceFeedback) {
+                                        Icons.AutoMirrored.Filled.VolumeUp
+                                    } else {
+                                        Icons.AutoMirrored.Filled.VolumeOff
+                                    },
+                                    contentDescription = "تبديل النطق الصوتي التلقائي",
+                                    tint = NeonAqua
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item {
+                                FilterChip(
+                                    selected = state.isFreeChatMode,
+                                    onClick = { viewModel.enableFreeChatMode() },
+                                    label = { Text("محادثة فورية حرة") }
+                                )
+                            }
+                            items(state.scenarios, key = { it.id }) { scenario ->
+                                FilterChip(
+                                    selected = !state.isFreeChatMode &&
+                                        state.customPracticeWord == null &&
+                                        state.selectedScenario.id == scenario.id,
+                                    onClick = { viewModel.selectScenario(scenario) },
+                                    label = { Text(scenario.titleArabic) }
                                 )
                             }
                         }
                     }
+                }
 
-                    // Text fallback input (always accessible for noisy rooms or emulators)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = typedInput,
-                            onValueChange = { typedInput = it },
-                            placeholder = { Text(stringResource(R.string.type_fallback_label)) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("conversation_text_input")
+                // Messages & Inline Pronunciation Reports
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (state.isFreeChatMode) {
+                        item {
+                            LocalModeNoticeBanner(compact = true)
+                        }
+                    }
+
+                    items(state.messages, key = { it.id }) { msg ->
+                        ChatBubbleItem(
+                            message = msg,
+                            onSpeak = { text, slow -> viewModel.speakText(text, slow) }
                         )
-                        Button(
-                            onClick = {
-                                if (typedInput.isNotBlank()) {
-                                    viewModel.submitTextAttempt(typedInput)
-                                    typedInput = ""
+                    }
+                }
+
+                // Bottom Hint + Quick Replies + Microphone + Fallback Input Controls
+                Surface(
+                    color = CosmicSurface,
+                    tonalElevation = 4.dp,
+                    border = BorderStroke(1.dp, CosmicBorder.copy(alpha = 0.6f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (state.isFreeChatMode && state.suggestedReplies.isNotEmpty()) {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(state.suggestedReplies, key = { it }) { suggestion ->
+                                    AssistChip(
+                                        onClick = {
+                                            viewModel.speakText(suggestion, slow = false)
+                                            typedInput = suggestion
+                                        },
+                                        label = {
+                                            Text(
+                                                text = suggestion,
+                                                fontFamily = PlusJakartaFontFamily,
+                                                style = MaterialTheme.typography.labelMedium
+                                            )
+                                        }
+                                    )
                                 }
-                            },
-                            enabled = typedInput.isNotBlank(),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("conversation_send_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Send,
-                                contentDescription = "إرسال النص"
+                            }
+                        } else if (!state.isFreeChatMode && state.customPracticeWord == null) {
+                            val turn = state.selectedScenario.turns.getOrNull(state.currentTurnIndex)
+                            if (turn != null) {
+                                Surface(
+                                    color = CosmicSurfaceHigh,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Lightbulb,
+                                            contentDescription = null,
+                                            tint = MagnifierGold,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "الجملة المقترحة: ${turn.expectedReplyEnglish}",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontFamily = PlusJakartaFontFamily,
+                                                color = Color.White
+                                            )
+                                            Text(
+                                                text = turn.hintArabic,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { viewModel.speakText(turn.expectedReplyEnglish, slow = true) },
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                                contentDescription = "استماع للجملة المقترحة ببطء",
+                                                tint = NeonAqua
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (!hasMicPermission) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.mic_permission_needed),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                OutlinedButton(
+                                    onClick = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Text(stringResource(R.string.grant_mic_permission))
+                                }
+                            }
+                        }
+
+                        val listenState = state.listenState
+                        if (listenState is SpeechListenState.Listening) {
+                            Text(
+                                text = if (listenState.partialText.isNotBlank()) {
+                                    "أسمع الآن: \"${listenState.partialText}\""
+                                } else {
+                                    stringResource(R.string.listening_now)
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MagnifierGold
                             )
+                        } else if (listenState is SpeechListenState.Error) {
+                            Text(
+                                text = listenState.messageArabic,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SpeechMicButton(
+                                isListening = listenState is SpeechListenState.Listening,
+                                rmsDb = (listenState as? SpeechListenState.Listening)?.rmsDb ?: 0f,
+                                onClick = {
+                                    if (hasMicPermission) {
+                                        viewModel.toggleMicListening()
+                                    } else {
+                                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                testTag = "conversation_mic_button"
+                            )
+                            if (!state.isFreeChatMode && state.customPracticeWord == null) {
+                                OutlinedButton(
+                                    onClick = { viewModel.nextTurn() },
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("conversation_next_turn_button")
+                                ) {
+                                    Text("التالي")
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = typedInput,
+                                onValueChange = { typedInput = it },
+                                placeholder = { Text(stringResource(R.string.type_fallback_label)) },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("conversation_text_input")
+                            )
+                            Button(
+                                onClick = {
+                                    if (typedInput.isNotBlank()) {
+                                        viewModel.submitTextAttempt(typedInput)
+                                        typedInput = ""
+                                    }
+                                },
+                                enabled = typedInput.isNotBlank(),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("conversation_send_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    contentDescription = "إرسال النص"
+                                )
+                            }
                         }
                     }
                 }
@@ -395,8 +426,8 @@ private fun ChatBubbleItem(
         if (message.isFromConan) {
             Card(
                 shape = RoundedCornerShape(topStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                colors = CardDefaults.cardColors(containerColor = CosmicSurface),
+                border = BorderStroke(1.dp, CosmicBorder.copy(alpha = 0.6f)),
                 modifier = Modifier.fillMaxWidth(0.92f)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
@@ -408,7 +439,7 @@ private fun ChatBubbleItem(
                         Text(
                             text = "المحقق كونان",
                             style = MaterialTheme.typography.labelMedium,
-                            color = BowtieCrimson,
+                            color = MagnifierGold,
                             fontWeight = FontWeight.Bold
                         )
                         IconButton(
@@ -418,7 +449,7 @@ private fun ChatBubbleItem(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                 contentDescription = "استماع لكونان",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = NeonAqua,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -427,10 +458,39 @@ private fun ChatBubbleItem(
                         text = message.englishText,
                         style = MaterialTheme.typography.bodyLarge,
                         fontFamily = PlusJakartaFontFamily,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White
                     )
+                    if (!message.correctedEnglish.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Surface(
+                            color = ClueEmeraldContainer,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.AutoFixHigh,
+                                    contentDescription = null,
+                                    tint = ClueEmerald,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "الأصح: ${message.correctedEnglish}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontFamily = PlusJakartaFontFamily,
+                                    color = ClueEmerald,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
                     if (!message.arabicText.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = message.arabicText,
                             style = MaterialTheme.typography.bodyMedium,
@@ -442,14 +502,14 @@ private fun ChatBubbleItem(
         } else {
             Surface(
                 shape = RoundedCornerShape(topStart = 18.dp, topEnd = 6.dp, bottomEnd = 18.dp, bottomStart = 18.dp),
-                color = MaterialTheme.colorScheme.primary,
+                color = ElectricBlue,
                 modifier = Modifier.fillMaxWidth(0.86f)
             ) {
                 Text(
                     text = message.englishText.ifBlank { "—" },
                     style = MaterialTheme.typography.bodyLarge,
                     fontFamily = PlusJakartaFontFamily,
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = Color.White,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                 )
             }

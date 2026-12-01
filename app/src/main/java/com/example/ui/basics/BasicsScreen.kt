@@ -6,8 +6,10 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,15 +22,38 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Balance
+import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.HourglassBottom
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.RocketLaunch
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SlowMotionVideo
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -55,6 +80,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -65,14 +92,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.local.LessonProgressEntity
 import com.example.domain.model.BasicsLesson
+import com.example.domain.model.CefrLevel
 import com.example.domain.model.LessonPhrase
 import com.example.speech.SpeechListenState
 import com.example.ui.components.ConanHeroCard
+import com.example.ui.components.CosmicBackdrop
 import com.example.ui.components.LocalModeNoticeBanner
 import com.example.ui.components.PronunciationReportCard
 import com.example.ui.components.SpeechMicButton
 import com.example.ui.theme.BowtieCrimson
+import com.example.ui.theme.ClueAmber
 import com.example.ui.theme.ClueEmerald
+import com.example.ui.theme.CosmicBorder
+import com.example.ui.theme.CosmicGlassTile
+import com.example.ui.theme.CosmicSurface
+import com.example.ui.theme.CosmicSurfaceHigh
+import com.example.ui.theme.ElectricBlue
+import com.example.ui.theme.MagnifierGold
+import com.example.ui.theme.NeonAqua
 import com.example.ui.theme.PlusJakartaFontFamily
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,76 +145,132 @@ fun BasicsScreen(
         }
     }
 
-    val selectedLesson = state.selectedLesson
-    if (selectedLesson != null) {
-        BackHandler {
-            viewModel.closeLesson()
-        }
-        LessonDetailView(
-            lesson = selectedLesson,
-            progress = state.progressByLesson[selectedLesson.id],
-            onBack = { viewModel.closeLesson() },
-            onListenNormal = { viewModel.speakPhrase(it.english, slow = false) },
-            onListenSlow = { viewModel.speakPhrase(it.english, slow = true) },
-            onPracticePhrase = { viewModel.selectPhraseForPractice(it) },
-            onSavePhraseWord = { phrase ->
-                val mainWord = phrase.english
-                    .split(Regex("[^A-Za-z]+"))
-                    .firstOrNull { it.length >= 3 }
-                    ?: phrase.english
-                viewModel.saveKeyWord(mainWord)
-            },
-            snackbarHostState = snackbarHostState,
-            modifier = modifier
-        )
-    } else {
-        val casesSolved = state.progressByLesson.values.count { it.completedPhrases >= it.totalPhrases && it.totalPhrases > 0 }
-        val rankLabel = when {
-            casesSolved >= 5 -> stringResource(R.string.rank_master)
-            casesSolved >= 2 -> stringResource(R.string.rank_silver)
-            else -> stringResource(R.string.rank_junior)
-        }
+    CosmicBackdrop(modifier = modifier) {
+        val selectedLesson = state.selectedLesson
+        if (selectedLesson != null) {
+            BackHandler {
+                viewModel.closeLesson()
+            }
+            LessonDetailView(
+                lesson = selectedLesson,
+                progress = state.progressByLesson[selectedLesson.id],
+                onBack = { viewModel.closeLesson() },
+                onListenNormal = { viewModel.speakPhrase(it.english, slow = false) },
+                onListenSlow = { viewModel.speakPhrase(it.english, slow = true) },
+                onPracticePhrase = { viewModel.selectPhraseForPractice(it) },
+                onSavePhraseWord = { phrase ->
+                    val tokens = phrase.english
+                        .split(Regex("[^A-Za-z]+"))
+                        .filter { it.length >= 3 }
+                    val stopWords = setOf("the", "and", "are", "you", "for", "with", "that", "this", "have", "has", "how", "what", "who", "was", "were")
+                    val mainWord = tokens.firstOrNull {
+                        it.lowercase() !in stopWords && com.example.data.lexicon.OfflineLexicon.lookup(it) != null
+                    } ?: tokens.filter { it.lowercase() !in stopWords }.maxByOrNull { it.length }
+                        ?: tokens.firstOrNull()
+                        ?: phrase.english
+                    viewModel.saveKeyWord(mainWord)
+                },
+                snackbarHostState = snackbarHostState
+            )
+        } else {
+            val casesSolved = state.progressByLesson.values.count {
+                it.completedPhrases >= it.totalPhrases && it.totalPhrases > 0
+            }
+            val rankLabel = when {
+                casesSolved >= 10 -> stringResource(R.string.rank_master)
+                casesSolved >= 3 -> stringResource(R.string.rank_silver)
+                else -> stringResource(R.string.rank_junior)
+            }
 
-        Column(
-            modifier = modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            SnackbarHost(hostState = snackbarHostState)
-            LazyColumn(
-                modifier = Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                item {
-                    ConanHeroCard(
-                        title = stringResource(R.string.home_greeting_title),
-                        subtitle = stringResource(R.string.home_greeting_subtitle),
-                        rankLabel = rankLabel,
-                        wordsSavedCount = state.wordsSavedCount,
-                        casesSolvedCount = casesSolved
-                    )
-                }
+                SnackbarHost(hostState = snackbarHostState)
+                LazyColumn(
+                    modifier = Modifier
+                        .widthIn(max = 720.dp)
+                        .fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    item {
+                        ConanHeroCard(
+                            title = stringResource(R.string.home_greeting_title),
+                            subtitle = stringResource(R.string.home_greeting_subtitle),
+                            rankLabel = rankLabel,
+                            wordsSavedCount = state.wordsSavedCount,
+                            casesSolvedCount = casesSolved,
+                            totalLessonsCount = state.lessons.size
+                        )
+                    }
 
-                item {
-                    LocalModeNoticeBanner(compact = true)
-                }
+                    item {
+                        LocalModeNoticeBanner(compact = true)
+                    }
 
-                item {
-                    Text(
-                        text = stringResource(R.string.cases_section_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringResource(R.string.cases_section_title),
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = Color.White
+                            )
+                            Text(
+                                text = stringResource(R.string.master_grammar_en),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontFamily = PlusJakartaFontFamily,
+                                color = NeonAqua
+                            )
+                        }
+                    }
 
-                items(state.lessons, key = { it.id }) { lesson ->
-                    LessonCaseCard(
-                        lesson = lesson,
-                        progress = state.progressByLesson[lesson.id],
-                        onClick = { viewModel.openLesson(lesson) }
-                    )
+                    // ELSA-style CEFR Level Selector (A1, A2, B1, B2, C)
+                    item {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(CefrLevel.entries, key = { it.code }) { level ->
+                                CefrLevelPill(
+                                    level = level,
+                                    selected = state.selectedLevel == level,
+                                    onClick = { viewModel.selectLevel(level) }
+                                )
+                            }
+                        }
+                    }
+
+                    item {
+                        val remaining = state.levelLessons.count { lesson ->
+                            val prog = state.progressByLesson[lesson.id]
+                            prog == null || prog.completedPhrases < lesson.phrases.size
+                        }
+                        Column(modifier = Modifier.padding(top = 2.dp)) {
+                            Text(
+                                text = "${state.selectedLevel.titleEnglish} • ${state.selectedLevel.titleArabic}",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Color.White
+                            )
+                            Text(
+                                text = if (remaining > 0) {
+                                    "أكمل $remaining دروس للترقية • ${state.selectedLevel.goalHintArabic}"
+                                } else {
+                                    "أحسنت! أكملت جميع دروس هذا المستوى!"
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    items(state.levelLessons, key = { it.id }) { lesson ->
+                        LessonCaseCard(
+                            lesson = lesson,
+                            progress = state.progressByLesson[lesson.id],
+                            onClick = { viewModel.openLesson(lesson) }
+                        )
+                    }
                 }
             }
         }
@@ -186,7 +279,8 @@ fun BasicsScreen(
     val practicingPhrase = state.practicingPhrase
     if (practicingPhrase != null) {
         ModalBottomSheet(
-            onDismissRequest = { viewModel.dismissPracticeSheet() }
+            onDismissRequest = { viewModel.dismissPracticeSheet() },
+            containerColor = CosmicSurface
         ) {
             PhrasePracticeSheetContent(
                 phrase = practicingPhrase,
@@ -220,6 +314,37 @@ fun BasicsScreen(
 }
 
 @Composable
+private fun CefrLevelPill(
+    level: CefrLevel,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) ElectricBlue else CosmicSurfaceHigh.copy(alpha = 0.72f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) NeonAqua.copy(alpha = 0.7f) else CosmicBorder.copy(alpha = 0.6f)
+        ),
+        modifier = Modifier
+            .width(84.dp)
+            .height(60.dp)
+            .testTag("cefr_pill_${level.code}")
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = level.code,
+                style = MaterialTheme.typography.titleLarge,
+                fontFamily = PlusJakartaFontFamily,
+                fontWeight = FontWeight.Bold,
+                color = if (selected) Color.White else Color.White.copy(alpha = 0.85f)
+            )
+        }
+    }
+}
+
+@Composable
 private fun LessonCaseCard(
     lesson: BasicsLesson,
     progress: LessonProgressEntity?,
@@ -229,6 +354,7 @@ private fun LessonCaseCard(
     val total = lesson.phrases.size
     val fraction = if (total > 0) completed.toFloat() / total.toFloat() else 0f
     val isDone = completed >= total
+    val (icon, iconTint) = resolveLessonIconAndTint(lesson)
 
     Card(
         modifier = Modifier
@@ -236,84 +362,127 @@ private fun LessonCaseCard(
             .clickable(onClick = onClick)
             .testTag("lesson_card_${lesson.id}"),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = CosmicSurface.copy(alpha = 0.85f)),
         border = BorderStroke(
             width = 1.dp,
-            color = if (isDone) ClueEmerald.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+            color = if (isDone) ClueEmerald.copy(alpha = 0.6f) else CosmicBorder.copy(alpha = 0.65f)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Left Icon Badge matching ELSA grammar cards
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(CosmicGlassTile),
+                contentAlignment = Alignment.Center
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(50)
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = lesson.levelBadge,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        text = lesson.titleEnglish,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = PlusJakartaFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.weight(1f)
                     )
-                }
-                if (isDone) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+                    if (isDone) {
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
                             contentDescription = "مكتمل",
                             tint = ClueEmerald,
                             modifier = Modifier.size(18.dp)
                         )
+                    } else {
                         Text(
-                            text = "أُغلقت القضية",
+                            text = "$completed/$total",
                             style = MaterialTheme.typography.labelSmall,
-                            color = ClueEmerald
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                } else {
-                    Text(
-                        text = "$completed / $total عبارات",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
+                Text(
+                    text = lesson.titleArabic,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NeonAqua,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = if (lesson.summaryEnglish.isNotBlank()) {
+                        "${lesson.summaryEnglish} • ${lesson.summaryArabic}"
+                    } else {
+                        lesson.summaryArabic
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { fraction },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(50)),
+                    color = if (isDone) ClueEmerald else ElectricBlue,
+                    trackColor = Color.White.copy(alpha = 0.12f)
+                )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = lesson.titleArabic,
-                style = MaterialTheme.typography.titleLarge
-            )
-            Text(
-                text = lesson.titleEnglish,
-                style = MaterialTheme.typography.labelLarge,
-                fontFamily = PlusJakartaFontFamily,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = lesson.summaryArabic,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-            LinearProgressIndicator(
-                progress = { fraction },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(50)),
-                color = if (isDone) ClueEmerald else BowtieCrimson
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+private fun resolveLessonIconAndTint(lesson: BasicsLesson): Pair<ImageVector, Color> {
+    return when {
+        lesson.iconKey == "scale" -> Icons.Filled.Balance to NeonAqua
+        lesson.iconKey == "umbrella" -> Icons.Filled.BeachAccess to Color(0xFF60A5FA)
+        lesson.iconKey == "rocket" -> Icons.Filled.RocketLaunch to Color(0xFFF87171)
+        lesson.iconKey == "abacus" -> Icons.Filled.Calculate to MagnifierGold
+        lesson.iconKey == "sparkle" -> Icons.Filled.AutoAwesome to MagnifierGold
+        lesson.iconKey == "cloud" -> Icons.Filled.Cloud to Color.White
+        lesson.iconKey == "medal" -> Icons.Filled.EmojiEvents to MagnifierGold
+        lesson.iconKey == "clipboard" -> Icons.Filled.Build to MagnifierGold
+        lesson.iconKey == "swap" -> Icons.Filled.SwapHoriz to NeonAqua
+        lesson.iconKey == "rewind" -> Icons.Filled.FastRewind to ClueAmber
+        lesson.iconKey == "hourglass" -> Icons.Filled.HourglassBottom to NeonAqua
+        lesson.iconKey == "shuffle" -> Icons.Filled.Shuffle to ClueAmber
+        lesson.iconKey == "link" -> Icons.Filled.Link to Color(0xFF93C5FD)
+        lesson.iconKey == "flashlight" -> Icons.Filled.FlashlightOn to NeonAqua
+        lesson.iconKey == "chart" -> Icons.Filled.Calculate to ClueEmerald
+        lesson.iconKey == "crystal" -> Icons.Filled.AutoAwesome to Color(0xFFC084FC)
+        lesson.iconKey == "search" -> Icons.Filled.Search to NeonAqua
+        lesson.iconKey == "voice" -> Icons.Filled.RecordVoiceOver to Color(0xFF60A5FA)
+        lesson.iconKey == "sun" -> Icons.Filled.WbSunny to MagnifierGold
+        lesson.iconKey == "action" -> Icons.Filled.PlayCircle to Color(0xFF60A5FA)
+        lesson.id.contains("time") -> Icons.Filled.AccessTime to ClueAmber
+        lesson.id.contains("question") -> Icons.AutoMirrored.Filled.HelpOutline to Color(0xFFF87171)
+        else -> Icons.AutoMirrored.Filled.MenuBook to NeonAqua
     }
 }
 
@@ -354,19 +523,59 @@ private fun LessonDetailView(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back_to_cases)
+                            contentDescription = stringResource(R.string.back_to_cases),
+                            tint = Color.White
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = lesson.titleArabic,
-                            style = MaterialTheme.typography.titleLarge
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White
                         )
                         Text(
-                            text = "${lesson.titleEnglish} • أفضل نتيجة: ${progress?.bestScore ?: 0}%",
+                            text = "${lesson.titleEnglish} • ${lesson.cefrLevel.code} • أفضل نتيجة: ${progress?.bestScore ?: 0}%",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = NeonAqua
                         )
+                    }
+                }
+            }
+
+            if (lesson.grammarRuleEnglish.isNotBlank() || lesson.grammarRuleArabic.isNotBlank()) {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = CosmicSurfaceHigh.copy(alpha = 0.85f)),
+                        border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.55f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "القاعدة الأساسية (${lesson.cefrLevel.code})",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MagnifierGold
+                            )
+                            if (lesson.grammarRuleEnglish.isNotBlank()) {
+                                Text(
+                                    text = lesson.grammarRuleEnglish,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontFamily = PlusJakartaFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                            if (lesson.grammarRuleArabic.isNotBlank()) {
+                                Text(
+                                    text = lesson.grammarRuleArabic,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -375,8 +584,8 @@ private fun LessonDetailView(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                    colors = CardDefaults.cardColors(containerColor = CosmicSurface.copy(alpha = 0.9f)),
+                    border = BorderStroke(1.dp, CosmicBorder.copy(alpha = 0.6f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
@@ -384,13 +593,14 @@ private fun LessonDetailView(
                             style = MaterialTheme.typography.titleLarge,
                             fontFamily = PlusJakartaFontFamily,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = NeonAqua
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = phrase.arabic,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
@@ -400,7 +610,7 @@ private fun LessonDetailView(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            color = CosmicSurfaceHigh,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -475,8 +685,8 @@ private fun LessonDetailView(
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.BookmarkAdd,
-                                    contentDescription = "حفظ الكلمة في المفكرة",
-                                    tint = BowtieCrimson
+                                    contentDescription = "حفظ الكلمة في القاموس",
+                                    tint = MagnifierGold
                                 )
                             }
                         }
@@ -520,7 +730,7 @@ private fun PhrasePracticeSheetContent(
             text = phrase.english,
             style = MaterialTheme.typography.headlineSmall,
             fontFamily = PlusJakartaFontFamily,
-            color = MaterialTheme.colorScheme.primary
+            color = NeonAqua
         )
         Text(
             text = "${phrase.arabic}  •  ${phrase.arabicApproximation}",
@@ -586,7 +796,7 @@ private fun PhrasePracticeSheetContent(
                     stringResource(R.string.listening_now)
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = BowtieCrimson
+                color = MagnifierGold
             )
         } else if (listenState is SpeechListenState.Error) {
             Text(

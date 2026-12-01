@@ -75,6 +75,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.ui.components.CosmicBackdrop
 import com.example.ui.components.ExtractedWordCard
 import com.example.ui.components.LocalModeNoticeBanner
 import com.example.ui.theme.BowtieCrimson
@@ -121,10 +122,11 @@ fun ScannerScreen(
         }
     }
 
-    Column(
-        modifier = modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    CosmicBackdrop(modifier = modifier) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
         LazyColumn(
             modifier = Modifier
                 .widthIn(max = 720.dp)
@@ -487,6 +489,7 @@ fun ScannerScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -512,12 +515,15 @@ private fun CameraCaptureCard(
             .build()
     }
 
+    var boundProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+
     DisposableEffect(lifecycleOwner) {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         val executor = ContextCompat.getMainExecutor(context)
         cameraProviderFuture.addListener({
             try {
                 val cameraProvider = cameraProviderFuture.get()
+                boundProvider = cameraProvider
                 val preview = Preview.Builder().build().also {
                     it.surfaceProvider = previewView.surfaceProvider
                 }
@@ -534,10 +540,8 @@ private fun CameraCaptureCard(
         }, executor)
 
         onDispose {
-            try {
-                cameraProviderFuture.get().unbindAll()
-            } catch (_: Exception) {
-            }
+            runCatching { boundProvider?.unbindAll() }
+            boundProvider = null
         }
     }
 
@@ -590,7 +594,9 @@ private fun CameraCaptureCard(
                                         rawBitmap.height,
                                         matrix,
                                         true
-                                    )
+                                    ).also {
+                                        if (it !== rawBitmap) rawBitmap.recycle()
+                                    }
                                 } else {
                                     rawBitmap
                                 }

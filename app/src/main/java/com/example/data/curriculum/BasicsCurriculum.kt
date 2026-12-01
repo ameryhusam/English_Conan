@@ -260,7 +260,7 @@ object BasicsCurriculum {
                 )
             )
         )
-    )
+    ) + AdvancedGrammarCatalog.a1GrammarAdditions + AdvancedGrammarCatalog.levelA2ToCLessons
 
     val scenarios: List<ConversationScenario> = listOf(
         ConversationScenario(

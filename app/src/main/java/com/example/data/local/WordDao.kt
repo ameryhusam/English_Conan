@@ -11,8 +11,36 @@ interface WordDao {
     @Query("SELECT * FROM saved_words ORDER BY createdAt DESC")
     fun observeAllWords(): Flow<List<WordEntity>>
 
+    @Query("SELECT * FROM saved_words WHERE LOWER(TRIM(englishWord)) = LOWER(TRIM(:englishWord)) LIMIT 1")
+    suspend fun findByEnglishIgnoreCase(englishWord: String): WordEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertWord(word: WordEntity)
+
+    @androidx.room.Update
+    suspend fun updateWord(word: WordEntity)
+
+    @Query(
+        """
+        UPDATE saved_words
+        SET englishWord = :englishWord,
+            arabicTranslation = :arabicTranslation,
+            phonetic = :phonetic,
+            partOfSpeech = :partOfSpeech,
+            exampleEnglish = :exampleEnglish,
+            exampleArabic = :exampleArabic
+        WHERE id = :id
+        """
+    )
+    suspend fun updateWordDetails(
+        id: Long,
+        englishWord: String,
+        arabicTranslation: String,
+        phonetic: String,
+        partOfSpeech: String,
+        exampleEnglish: String,
+        exampleArabic: String
+    )
 
     @Query("DELETE FROM saved_words WHERE id = :id")
     suspend fun deleteWordById(id: Long)

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -37,6 +38,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -72,10 +74,33 @@ import com.example.ui.theme.ClueEmerald
 import com.example.ui.theme.ClueEmeraldContainer
 import com.example.ui.theme.ClueRed
 import com.example.ui.theme.ClueRedContainer
-import com.example.ui.theme.DetectiveNavy
-import com.example.ui.theme.DetectiveNavyDark
+import com.example.ui.theme.CosmicBorder
+import com.example.ui.theme.CosmicIndigoBottom
+import com.example.ui.theme.CosmicIndigoMid
+import com.example.ui.theme.CosmicIndigoTop
+import com.example.ui.theme.CosmicSurface
+import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.MagnifierGold
+import com.example.ui.theme.NeonAqua
 import com.example.ui.theme.PlusJakartaFontFamily
+
+@Composable
+fun CosmicBackdrop(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(CosmicIndigoTop, CosmicIndigoMid, CosmicIndigoBottom)
+                )
+            )
+    ) {
+        content()
+    }
+}
 
 @Composable
 fun LocalModeNoticeBanner(
@@ -85,7 +110,7 @@ fun LocalModeNoticeBanner(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
+        color = CosmicSurface.copy(alpha = 0.85f),
         border = BorderStroke(1.dp, MagnifierGold.copy(alpha = 0.45f))
     ) {
         Row(
@@ -96,13 +121,13 @@ fun LocalModeNoticeBanner(
             Icon(
                 imageVector = Icons.Filled.Info,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                tint = MagnifierGold,
                 modifier = Modifier.size(18.dp)
             )
             Text(
                 text = stringResource(R.string.local_mode_notice),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onTertiaryContainer
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -115,11 +140,13 @@ fun ConanHeroCard(
     rankLabel: String,
     wordsSavedCount: Int,
     casesSolvedCount: Int,
+    totalLessonsCount: Int = 33,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, CosmicBorder.copy(alpha = 0.7f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Box(
@@ -127,7 +154,7 @@ fun ConanHeroCard(
                 .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
-                        colors = listOf(DetectiveNavy, DetectiveNavyDark)
+                        colors = listOf(Color(0xFF282266), Color(0xFF1A1E4D), Color(0xFF0E3466))
                     )
                 )
                 .padding(18.dp)
@@ -141,21 +168,39 @@ fun ConanHeroCard(
                     contentDescription = "المحقق كونان معلم الإنجليزية",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(86.dp)
+                        .size(82.dp)
                         .clip(CircleShape)
                         .background(Color(0xFFFFF8EE))
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    Surface(
-                        color = BowtieCrimson,
-                        shape = RoundedCornerShape(50)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = rankLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
+                        Surface(
+                            color = BowtieCrimson,
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                text = rankLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                        Surface(
+                            color = ElectricBlue.copy(alpha = 0.25f),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                text = "A1 – C",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = PlusJakartaFontFamily,
+                                color = NeonAqua,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
@@ -167,12 +212,12 @@ fun ConanHeroCard(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.86f)
+                        color = Color.White.copy(alpha = 0.85f)
                     )
                     Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StatBadge(label = "كلمات محفوظة", value = "$wordsSavedCount")
-                        StatBadge(label = "قضايا منجزة", value = "$casesSolvedCount/6")
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        StatBadge(label = "قاموسي", value = "$wordsSavedCount كلمة")
+                        StatBadge(label = "دروس منجزة", value = "$casesSolvedCount/$totalLessonsCount")
                     }
                 }
             }
@@ -183,13 +228,13 @@ fun ConanHeroCard(
 @Composable
 private fun StatBadge(label: String, value: String) {
     Surface(
-        color = Color.White.copy(alpha = 0.14f),
-        shape = RoundedCornerShape(10.dp)
+        color = Color.White.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(12.dp)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.labelLarge,
                 color = MagnifierGold,
                 fontWeight = FontWeight.Bold
             )
@@ -213,14 +258,14 @@ fun SpeechMicButton(
     val infiniteTransition = rememberInfiniteTransition(label = "micPulse")
     val pulse by infiniteTransition.animateFloat(
         initialValue = 1f,
-        targetValue = if (isListening) 1.15f else 1f,
+        targetValue = if (isListening) 1.12f else 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 550),
             repeatMode = RepeatMode.Reverse
         ),
         label = "pulseScale"
     )
-    val dynamicScale = if (isListening) (pulse + (rmsDb / 45f)).coerceAtMost(1.26f) else 1f
+    val dynamicScale = if (isListening) (pulse + (rmsDb / 45f)).coerceAtMost(1.22f) else 1f
 
     Button(
         onClick = onClick,
@@ -230,7 +275,8 @@ fun SpeechMicButton(
             .testTag(testTag),
         shape = RoundedCornerShape(50),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (isListening) BowtieCrimson else MaterialTheme.colorScheme.primary
+            containerColor = if (isListening) BowtieCrimson else ElectricBlue,
+            contentColor = Color.White
         )
     ) {
         Icon(
@@ -263,7 +309,7 @@ fun PronunciationReportCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.5.dp, scoreColor.copy(alpha = 0.45f)),
+        border = BorderStroke(1.5.dp, scoreColor.copy(alpha = 0.55f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -274,41 +320,53 @@ fun PronunciationReportCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = null,
-                        tint = scoreColor
-                    )
-                    Text(
-                        text = stringResource(R.string.pronunciation_score_label),
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(
+                            progress = { report.scorePercent / 100f },
+                            modifier = Modifier.size(54.dp),
+                            color = scoreColor,
+                            trackColor = scoreColor.copy(alpha = 0.18f),
+                            strokeWidth = 5.dp
+                        )
+                        Text(
+                            text = "${report.scorePercent}%",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = scoreColor,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = stringResource(R.string.pronunciation_score_label),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "الوضوح ${report.clarityScore}%  •  الطلاقة ${report.fluencyScore}%",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-                Surface(
-                    color = scoreColor.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(50)
-                ) {
-                    Text(
-                        text = "${report.scorePercent}%",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = scoreColor,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = scoreColor,
+                    modifier = Modifier.size(26.dp)
+                )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             LinearProgressIndicator(
                 progress = { report.scorePercent / 100f },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
+                    .height(6.dp)
                     .clip(RoundedCornerShape(50)),
                 color = scoreColor,
-                trackColor = scoreColor.copy(alpha = 0.16f)
+                trackColor = scoreColor.copy(alpha = 0.18f)
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -346,6 +404,41 @@ fun PronunciationReportCard(
                             color = fg,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
+                    }
+                }
+            }
+
+            if (report.phonemeChecks.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "تحليل المخارج والأصوات:",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    report.phonemeChecks.forEach { phoneme ->
+                        val (bg, fg) = when (phoneme.status) {
+                            WordMatchStatus.EXACT -> ClueEmeraldContainer to ClueEmerald
+                            WordMatchStatus.CLOSE -> ClueAmberContainer to ClueAmber
+                            WordMatchStatus.MISSED -> ClueRedContainer to ClueRed
+                        }
+                        Surface(
+                            color = bg,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, fg.copy(alpha = 0.35f))
+                        ) {
+                            Text(
+                                text = "${phoneme.symbol} • ${phoneme.soundNameArabic}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = fg,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -475,7 +568,7 @@ fun ExtractedWordCard(
                             style = MaterialTheme.typography.titleLarge,
                             fontFamily = PlusJakartaFontFamily,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = NeonAqua
                         )
                         Surface(
                             color = if (word.kind == OcrKind.OBJECT_LABEL) {
@@ -515,7 +608,7 @@ fun ExtractedWordCard(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                             contentDescription = "استماع لنطق ${word.englishWord}",
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = NeonAqua
                         )
                     }
                     IconButton(
@@ -575,7 +668,7 @@ fun ExtractedWordCard(
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "خارج القاموس المحلي المصغر — الترجمة التلقائية بالذكاء الاصطناعي تتطلب تفعيل Firebase.",
+                        text = "خارج القاموس المحلي المصغر — يمكنك حفظها وتعديل ترجمتها في قاموسك الشخصي.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
