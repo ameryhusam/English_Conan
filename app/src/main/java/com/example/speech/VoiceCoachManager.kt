@@ -103,6 +103,10 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
                 ttsReady = fallbackResult != TextToSpeech.LANG_MISSING_DATA &&
                     fallbackResult != TextToSpeech.LANG_NOT_SUPPORTED
 
+                if (ttsReady) {
+                    selectOptimalConanVoiceSafely()
+                }
+
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {
                         _isSpeakingTts.value = true
@@ -128,7 +132,7 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
                 if (ttsReady && !queued.isNullOrBlank()) {
                     speakEnglish(queued, slow = queuedSlow)
                 }
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 ttsReady = false
                 pendingTtsText = null
             }
@@ -138,19 +142,47 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
         }
     }
 
+    private fun selectOptimalConanVoiceSafely() {
+        runCatching {
+            val engine = tts ?: return
+            val availableVoices = engine.voices ?: return
+            val usVoices = availableVoices.filter { voice ->
+                voice.locale.language.equals("en", ignoreCase = true) &&
+                    !voice.isNetworkConnectionRequired
+            }
+            val preferred = usVoices.firstOrNull { voice ->
+                voice.locale.country.equals("US", ignoreCase = true) &&
+                    voice.quality >= android.speech.tts.Voice.QUALITY_HIGH
+            } ?: usVoices.firstOrNull { voice ->
+                voice.locale.country.equals("US", ignoreCase = true)
+            } ?: usVoices.firstOrNull()
+
+            if (preferred != null) {
+                engine.voice = preferred
+            }
+        }
+    }
+
     fun speakEnglish(text: String, slow: Boolean = false) {
-        if (text.isBlank()) return
+        val cleanText = text.trim()
+        if (cleanText.isBlank()) return
+        val maxLen = runCatching { TextToSpeech.getMaxSpeechInputLength() }
+            .getOrDefault(3800)
+            .coerceAtMost(3800)
+        val safeText = if (cleanText.length > maxLen) cleanText.take(maxLen) else cleanText
+
         if (!ttsReady || tts == null) {
-            pendingTtsText = text
+            pendingTtsText = safeText
             pendingTtsSlow = slow
             return
         }
         try {
-            tts?.setSpeechRate(if (slow) 0.70f else 0.98f)
-            tts?.setPitch(1.02f)
+            tts?.setSpeechRate(if (slow) 0.72f else 0.98f)
+            // Slightly brighter pitch for an energetic, clear Conan-style tutor voice
+            tts?.setPitch(1.12f)
             _isSpeakingTts.value = true
             val status = tts?.speak(
-                text,
+                safeText,
                 TextToSpeech.QUEUE_FLUSH,
                 null,
                 "conan_tts_${utteranceCounter.incrementAndGet()}"
@@ -158,7 +190,7 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
             if (status != TextToSpeech.SUCCESS) {
                 _isSpeakingTts.value = false
             }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             _isSpeakingTts.value = false
         }
     }
@@ -167,7 +199,7 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
         pendingTtsText = null
         try {
             tts?.stop()
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             // Ignore TTS binder errors during cleanup or OEM engine switches
         } finally {
             _isSpeakingTts.value = false
@@ -306,7 +338,7 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
 
             _listenState.value = SpeechListenState.Listening(owner = owner)
             recognizer.startListening(intent)
-        } catch (e: Exception) {
+        } catch (_: Throwable) {
             activeOwner = ""
             stopListeningInternal()
             _listenState.value = SpeechListenState.Error(
@@ -325,7 +357,7 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
             } else {
                 try {
                     recognizer.stopListening()
-                } catch (_: Exception) {
+                } catch (_: Throwable) {
                     stopListeningInternal()
                     _listenState.value = SpeechListenState.Idle
                 }
@@ -363,12 +395,12 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
         if (recognizer != null) {
             try {
                 recognizer.cancel()
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 // Prevent DeadObjectException / IllegalStateException on OEM devices
             }
             try {
                 recognizer.destroy()
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 // Prevent binder exceptions on destroy
             }
         }
@@ -382,11 +414,11 @@ class VoiceCoachManager(context: Context) : TextToSpeech.OnInitListener {
         }
         try {
             tts?.stop()
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
         try {
             tts?.shutdown()
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
         tts = null
         ttsReady = false

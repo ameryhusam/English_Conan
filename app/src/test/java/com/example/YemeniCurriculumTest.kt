@@ -76,16 +76,30 @@ class YemeniCurriculumTest {
     }
 
     @Test
-    fun `book page guide maps pupil book and workbook pages to units`() {
-        val coverGuide = YemeniCurriculumCatalog.explainBookPage(YemeniBookType.PUPIL_BOOK, 1)
-        assertEquals(1, coverGuide.unitNumber)
+    fun `book page guide maps all 65 pupil book pages and all 98 workbook pages with page-specific guides`() {
+        val pupilTitles = mutableSetOf<String>()
+        for (page in 1..65) {
+            val guide = YemeniCurriculumCatalog.explainBookPage(YemeniBookType.PUPIL_BOOK, page)
+            assertEquals(page, guide.pdfPageNumber)
+            assertTrue("Pupil page $page unitNumber invalid", guide.unitNumber in 1..8)
+            assertTrue("Pupil page $page missing titleArabic", guide.pageTitleArabic.isNotBlank())
+            assertTrue("Pupil page $page missing tutorExplanationArabic", guide.tutorExplanationArabic.length >= 20)
+            assertTrue("Pupil page $page missing spokenExamples", guide.spokenExamples.isNotEmpty())
+            pupilTitles.add(guide.pageTitleArabic)
+        }
+        assertTrue("Expected distinct page titles across all 65 Pupil Book pages, got ${pupilTitles.size}", pupilTitles.size >= 60)
 
-        val unit5Guide = YemeniCurriculumCatalog.explainBookPage(YemeniBookType.PUPIL_BOOK, 33)
-        assertEquals(5, unit5Guide.unitNumber)
-        assertTrue(unit5Guide.tutorExplanationArabic.isNotBlank())
-
-        val wordListGuide = YemeniCurriculumCatalog.explainBookPage(YemeniBookType.WORKBOOK, 88)
-        assertEquals(8, wordListGuide.unitNumber)
+        val workbookTitles = mutableSetOf<String>()
+        for (page in 1..98) {
+            val guide = YemeniCurriculumCatalog.explainBookPage(YemeniBookType.WORKBOOK, page)
+            assertEquals(page, guide.pdfPageNumber)
+            assertTrue("Workbook page $page unitNumber invalid", guide.unitNumber in 1..8)
+            assertTrue("Workbook page $page missing titleArabic", guide.pageTitleArabic.isNotBlank())
+            assertTrue("Workbook page $page missing tutorExplanationArabic", guide.tutorExplanationArabic.length >= 20)
+            assertTrue("Workbook page $page missing spokenExamples", guide.spokenExamples.isNotEmpty())
+            workbookTitles.add(guide.pageTitleArabic)
+        }
+        assertTrue("Expected distinct page titles across all 98 Workbook pages, got ${workbookTitles.size}", workbookTitles.size >= 90)
     }
 
     @Test

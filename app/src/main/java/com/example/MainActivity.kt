@@ -1,14 +1,19 @@
 package com.example
 
+import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Icon
@@ -30,6 +35,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -37,15 +45,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.books.PdfBookPageRenderer
-import com.example.data.ai.LocalFallbackAiTutorRepository
-import com.example.data.local.AppDatabase
-import com.example.data.repository.LearningRepository
-import com.example.data.repository.SharedPreferencesPracticedPhraseStore
-import com.example.ocr.OcrProcessor
-import com.example.speech.VoiceCoachManager
 import com.example.ui.basics.BasicsScreen
 import com.example.ui.basics.BasicsViewModel
+import com.example.ui.components.ASSISTANT_VOICE_OWNER
 import com.example.ui.components.ConanSmartAssistantOverlay
 import com.example.ui.conversation.ConversationScreen
 import com.example.ui.conversation.ConversationViewModel
@@ -71,23 +73,37 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConanEnglishApp() {
     val context = LocalContext.current.applicationContext
-    val database = remember { AppDatabase.getInstance(context) }
-    val phraseStore = remember { SharedPreferencesPracticedPhraseStore(context) }
-    val repository = remember { LearningRepository(database.wordDao(), database.lessonProgressDao(), phraseStore) }
-    val aiTutorRepository = remember { LocalFallbackAiTutorRepository() }
-    val ocrProcessor = remember { OcrProcessor(context) }
-    val pdfRenderer = remember { PdfBookPageRenderer(context) }
-    val voiceCoach = remember { VoiceCoachManager(context) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val appContainer = remember(context) {
+        (context as? ConanApplication)?.container
+            ?: ConanAppContainer(context as Application)
+    }
+    val repository = appContainer.repository
+    val aiTutorRepository = appContainer.aiTutorRepository
+    val ocrProcessor = appContainer.ocrProcessor
+    val pdfRenderer = appContainer.pdfRenderer
+    val voiceCoach = appContainer.voiceCoach
+    val audioRecorder = appContainer.audioRecorder
 
     val isSpeakingTts by voiceCoach.isSpeakingTts.collectAsStateWithLifecycle()
     val globalListenState by voiceCoach.listenState.collectAsStateWithLifecycle()
 
-    DisposableEffect(voiceCoach) {
+    DisposableEffect(lifecycleOwner, voiceCoach, audioRecorder) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                voiceCoach.cancelListening()
+                audioRecorder.cancelRecording()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
-            voiceCoach.release()
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            voiceCoach.cancelListening()
+            audioRecorder.cancelRecording()
         }
     }
 
@@ -98,7 +114,7 @@ fun ConanEnglishApp() {
         factory = BasicsViewModel.Factory(repository, voiceCoach)
     )
     val conversationViewModel: ConversationViewModel = viewModel(
-        factory = ConversationViewModel.Factory(repository, aiTutorRepository, voiceCoach)
+        factory = ConversationViewModel.Factory(repository, aiTutorRepository, voiceCoach, audioRecorder)
     )
     val scannerViewModel: ScannerViewModel = viewModel(
         factory = ScannerViewModel.Factory(ocrProcessor, repository, voiceCoach)
@@ -107,12 +123,14 @@ fun ConanEnglishApp() {
         factory = WordbookViewModel.Factory(repository, voiceCoach)
     )
 
+    val yemenUiState by yemenTutorViewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: ConanRoutes.YEMEN_7TH
 
     LaunchedEffect(currentRoute) {
         voiceCoach.cancelListening()
+        audioRecorder.cancelRecording()
     }
 
     val navigateToTab: (String) -> Unit = { route ->
@@ -130,11 +148,15 @@ fun ConanEnglishApp() {
         navigateToTab(ConanRoutes.SPEAK)
     }
 
+    val imeVisible = WindowInsets.isImeVisible
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavigationRail = maxWidth >= 600.dp
 
         Scaffold(
-            contentWindowInsets = WindowInsets.safeDrawing,
+            contentWindowInsets = WindowInsets.safeDrawing.only(
+                WindowInsetsSides.Horizontal + WindowInsetsSides.Top
+            ),
             bottomBar = {
                 if (!useNavigationRail) {
                     NavigationBar(containerColor = com.example.ui.theme.CosmicSurface) {
@@ -223,19 +245,30 @@ fun ConanEnglishApp() {
                         }
                     }
 
-                    ConanSmartAssistantOverlay(
-                        currentRoute = currentRoute,
-                        isSpeakingTts = isSpeakingTts,
-                        listenState = globalListenState,
-                        onNavigateToRoute = navigateToTab,
-                        onSpeakEnglish = { text -> voiceCoach.speakEnglish(text, slow = false) },
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(
-                                end = 14.dp,
-                                bottom = if (currentRoute == ConanRoutes.SPEAK) 190.dp else 14.dp
-                            )
-                    )
+                    if (!imeVisible) {
+                        val unitCtx = "Unit ${yemenUiState.selectedUnit.unitNumber}: ${yemenUiState.selectedUnit.titleEnglish} (${yemenUiState.selectedUnit.titleArabic}) - Book Page ${yemenUiState.currentPdfPage}"
+                        ConanSmartAssistantOverlay(
+                            currentRoute = currentRoute,
+                            activeUnitContext = unitCtx,
+                            aiTutorRepository = aiTutorRepository,
+                            isSpeakingTts = isSpeakingTts,
+                            listenState = globalListenState,
+                            onStartAssistantListening = { voiceCoach.startListening(ASSISTANT_VOICE_OWNER) },
+                            onStopAssistantListening = { voiceCoach.stopListening() },
+                            onResetAssistantListening = { voiceCoach.resetListenState(ASSISTANT_VOICE_OWNER) },
+                            onCreateSystemSpeechIntent = {
+                                voiceCoach.createSystemSpeechIntent("Ask Detective Conan in English or Arabic")
+                            },
+                            onNavigateToRoute = navigateToTab,
+                            onSpeakEnglish = { text -> voiceCoach.speakEnglish(text, slow = false) },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(
+                                    end = 14.dp,
+                                    bottom = if (currentRoute == ConanRoutes.SPEAK) 204.dp else 14.dp
+                                )
+                        )
+                    }
                 }
             }
         }

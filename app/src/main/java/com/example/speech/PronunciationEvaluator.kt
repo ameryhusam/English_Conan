@@ -46,6 +46,13 @@ object PronunciationEvaluator {
         "o'clock" to "oclock"
     )
 
+    private val nonAlnumRegex = Regex("[^a-z0-9\\s]")
+    private val whitespaceRegex = Regex("\\s+")
+    private val vowelStripRegex = Regex("[aeiouy]")
+    private val contractionRules: List<Pair<Regex, String>> = contractions.entries.map { (shortForm, expanded) ->
+        Regex("\\b${Regex.escape(shortForm)}\\b") to expanded
+    }
+
     fun evaluate(
         targetPhrase: String,
         hypotheses: List<String>
@@ -235,12 +242,12 @@ object PronunciationEvaluator {
 
     internal fun tokenize(input: String): List<String> {
         var normalized = input.lowercase().trim()
-        contractions.forEach { (shortForm, expanded) ->
-            normalized = normalized.replace(Regex("\\b${Regex.escape(shortForm)}\\b"), expanded)
+        contractionRules.forEach { (pattern, expanded) ->
+            normalized = normalized.replace(pattern, expanded)
         }
         return normalized
-            .replace(Regex("[^a-z0-9\\s]"), " ")
-            .split(Regex("\\s+"))
+            .replace(nonAlnumRegex, " ")
+            .split(whitespaceRegex)
             .filter { it.isNotBlank() }
     }
 
@@ -261,8 +268,10 @@ object PronunciationEvaluator {
         return target.mapIndexed { idx, tWord ->
             val searchOrder = buildList {
                 for (offset in 0..max(target.size, spoken.size)) {
-                    if (idx + offset < spoken.size) add(idx + offset)
-                    if (offset > 0 && idx - offset >= 0) add(idx - offset)
+                    val forward = idx + offset
+                    if (forward in spoken.indices) add(forward)
+                    val backward = idx - offset
+                    if (offset > 0 && backward in spoken.indices) add(backward)
                 }
             }.distinct()
 
@@ -353,7 +362,7 @@ object PronunciationEvaluator {
             .replace("c", "k")
             .replace("q", "k")
             .replace("z", "s")
-            .replace(Regex("[aeiouy]"), "")
+            .replace(vowelStripRegex, "")
     }
 
     private fun tipForWord(target: String, spoken: String?): String {

@@ -246,8 +246,11 @@ class YemeniTutorViewModel(
         loadBookPage(current.bookType, page.coerceIn(1, current.totalPages))
     }
 
+    private var loadPageJob: kotlinx.coroutines.Job? = null
+
     private fun loadBookPage(bookType: YemeniBookType, page: Int) {
-        viewModelScope.launch {
+        loadPageJob?.cancel()
+        loadPageJob = viewModelScope.launch {
             _bookState.value = _bookState.value.copy(
                 bookType = bookType,
                 page = page,
@@ -264,6 +267,11 @@ class YemeniTutorViewModel(
                     isLoading = false,
                     error = null
                 )
+                if (rendered.pageNumber1Based < rendered.totalPages) {
+                    launch {
+                        pdfRenderer.prefetchPage(bookType, rendered.pageNumber1Based + 1)
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

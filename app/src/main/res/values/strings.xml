@@ -8,8 +8,9 @@
     <string name="nav_scanner">العدسة</string>
     <string name="nav_wordbook">قاموسي</string>
 
-    <!-- Local AI Notice -->
-    <string name="local_mode_notice">الوضع المحلي نشط: التعرف على الصوت، تقييم النطق، المحادثة الفورية، واستخراج الكلمات (OCR) تعمل محلياً على جهازك بدون Firebase.</string>
+    <!-- AI & Local Notice -->
+    <string name="local_mode_notice">الوضع المحلي نشط: تقييم النطق، المحادثة الفورية، والعدسة تعمل على جهازك؛ وأضف GEMINI_API_KEY لتفعيل التحليل العميق للنبرة والصوت والمحادثة الحرة.</string>
+    <string name="gemini_active_notice">الذكاء الاصطناعي (Gemini AI) نشط: كونان يجيب عن أسئلتك بحرية، يحاورك فوراً، ويحلل نبرة صوتك وأخطاء النطق بدقة.</string>
 
     <!-- Basics / Master Grammar -->
     <string name="home_greeting_title">أكاديمية المحقق كونان للإنجليزية</string>

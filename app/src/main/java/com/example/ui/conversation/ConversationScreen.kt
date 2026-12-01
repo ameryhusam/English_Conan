@@ -35,16 +35,22 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -91,6 +97,11 @@ import com.example.ui.theme.MagnifierGold
 import com.example.ui.theme.NeonAqua
 import com.example.ui.theme.PlusJakartaFontFamily
 
+private enum class PendingMicAction {
+    SPEECH_RECOGNIZER,
+    TONE_RECORDER
+}
+
 @Composable
 fun ConversationScreen(
     viewModel: ConversationViewModel,
@@ -102,6 +113,7 @@ fun ConversationScreen(
     val listState = rememberLazyListState()
     var typedInput by remember { mutableStateOf("") }
     var fallbackErrorNotice by remember { mutableStateOf<String?>(null) }
+    var pendingMicAction by remember { mutableStateOf<PendingMicAction?>(null) }
 
     var hasMicPermission by remember {
         mutableStateOf(
@@ -127,9 +139,14 @@ fun ConversationScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasMicPermission = granted
+        val action = pendingMicAction
+        pendingMicAction = null
         if (granted) {
             fallbackErrorNotice = null
-            viewModel.toggleMicListening()
+            when (action) {
+                PendingMicAction.TONE_RECORDER -> viewModel.toggleAudioClipRecording()
+                PendingMicAction.SPEECH_RECOGNIZER, null -> viewModel.toggleMicListening()
+            }
         }
     }
 
@@ -269,9 +286,12 @@ fun ConversationScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (state.isFreeChatMode) {
+                    if (state.isFreeChatMode || state.isCloudAiActive) {
                         item(key = "local_notice_banner") {
-                            LocalModeNoticeBanner(compact = true)
+                            LocalModeNoticeBanner(
+                                compact = true,
+                                isCloudAiActive = state.isCloudAiActive
+                            )
                         }
                     }
 
@@ -280,6 +300,43 @@ fun ConversationScreen(
                             message = msg,
                             onSpeak = { text, slow -> viewModel.speakText(text, slow) }
                         )
+                    }
+
+                    if (state.isProcessingAi) {
+                        item(key = "ai_processing_row") {
+                            Surface(
+                                color = CosmicSurface,
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, NeonAqua.copy(alpha = 0.45f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = NeonAqua,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = "كونان يحلل الصوت والنبرة ويُجهّز الرد…",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = Color.White
+                                        )
+                                    }
+                                    LinearProgressIndicator(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = NeonAqua
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -378,7 +435,10 @@ fun ConversationScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 OutlinedButton(
-                                    onClick = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                                    onClick = {
+                                        pendingMicAction = PendingMicAction.SPEECH_RECOGNIZER
+                                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    },
                                     modifier = Modifier.minimumInteractiveComponentSize()
                                 ) {
                                     Text(stringResource(R.string.grant_mic_permission))
@@ -386,8 +446,47 @@ fun ConversationScreen(
                             }
                         }
 
+                        if (!state.aiStatusNotice.isNullOrBlank()) {
+                            Surface(
+                                color = CosmicSurfaceHigh,
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, MagnifierGold.copy(alpha = 0.55f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = state.aiStatusNotice.orEmpty(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MagnifierGold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(
+                                        onClick = { viewModel.clearAiNotice() },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Close,
+                                            contentDescription = "إغلاق التنبيه",
+                                            tint = MagnifierGold,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
                         val listenState = state.listenState
-                        if (listenState is SpeechListenState.Listening) {
+                        if (state.isRecordingAudioClip) {
+                            Text(
+                                text = "جاري تسجيل صوتك لتحليل النبرة والنطق بـ Gemini AI… اضغط إيقاف عند الانتهاء.",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = NeonAqua
+                            )
+                        } else if (listenState is SpeechListenState.Listening) {
                             Text(
                                 text = if (listenState.partialText.isNotBlank()) {
                                     "أسمع الآن: \"${listenState.partialText}\""
@@ -448,12 +547,42 @@ fun ConversationScreen(
                                     if (hasMicPermission) {
                                         viewModel.toggleMicListening()
                                     } else {
+                                        pendingMicAction = PendingMicAction.SPEECH_RECOGNIZER
                                         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
                                 testTag = "conversation_mic_button"
                             )
+                            if (state.isCloudAiActive) {
+                                Button(
+                                    onClick = {
+                                        if (hasMicPermission) {
+                                            viewModel.toggleAudioClipRecording()
+                                        } else {
+                                            pendingMicAction = PendingMicAction.TONE_RECORDER
+                                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                    },
+                                    enabled = !state.isProcessingAi,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (state.isRecordingAudioClip) com.example.ui.theme.BowtieCrimson else CosmicSurfaceHigh,
+                                        contentColor = if (state.isRecordingAudioClip) Color.White else NeonAqua
+                                    ),
+                                    border = BorderStroke(1.dp, NeonAqua.copy(alpha = 0.65f)),
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("conversation_tone_record_button")
+                                ) {
+                                    Icon(
+                                        imageVector = if (state.isRecordingAudioClip) Icons.Filled.Stop else Icons.Filled.GraphicEq,
+                                        contentDescription = "تسجيل صوتك لتحليل النبرة",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(if (state.isRecordingAudioClip) "إيقاف وتحليل" else "تحليل النبرة AI")
+                                }
+                            }
                             if (!state.isFreeChatMode && state.customPracticeWord == null) {
                                 OutlinedButton(
                                     onClick = { viewModel.nextTurn() },
@@ -469,7 +598,7 @@ fun ConversationScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
-                            } else {
+                            } else if (!state.isCloudAiActive) {
                                 OutlinedButton(
                                     onClick = launchSystemSpeechDialog,
                                     modifier = Modifier

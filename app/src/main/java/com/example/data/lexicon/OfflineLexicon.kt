@@ -11,13 +11,16 @@ data class LexiconEntry(
 
 object OfflineLexicon {
 
+    private val cleanRegex = Regex("[^a-z\\s-]")
+    private val nonAlphaSplitRegex = Regex("[^A-Za-z]+")
+
     private val entries: Map<String, LexiconEntry> by lazy {
         rawEntries.associateBy { it.word.lowercase() }
     }
 
     fun lookup(query: String): LexiconEntry? {
         val cleaned = query.trim().lowercase()
-            .replace(Regex("[^a-z\\s-]"), "")
+            .replace(cleanRegex, "")
             .trim()
         if (cleaned.isBlank()) return null
 
@@ -52,7 +55,7 @@ object OfflineLexicon {
     }
 
     fun translateWordsFromText(text: String): List<Pair<String, LexiconEntry?>> {
-        val tokens = text.split(Regex("[^A-Za-z]+"))
+        val tokens = text.split(nonAlphaSplitRegex)
             .map { it.trim() }
             .filter { it.length >= 2 }
             .distinctBy { it.lowercase() }

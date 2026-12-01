@@ -69,7 +69,9 @@ data class PronunciationReport(
     val tipsArabic: List<String>,
     val clarityScore: Int = scorePercent,
     val fluencyScore: Int = scorePercent,
-    val phonemeChecks: List<PhonemeFeedback> = emptyList()
+    val phonemeChecks: List<PhonemeFeedback> = emptyList(),
+    val toneAnalysisArabic: String? = null,
+    val isAiAnalyzed: Boolean = false
 )
 
 data class LessonPhrase(

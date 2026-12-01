@@ -105,13 +105,15 @@ fun CosmicBackdrop(
 @Composable
 fun LocalModeNoticeBanner(
     modifier: Modifier = Modifier,
-    compact: Boolean = false
+    compact: Boolean = false,
+    isCloudAiActive: Boolean = false
 ) {
+    val accentColor = if (isCloudAiActive) NeonAqua else MagnifierGold
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         color = CosmicSurface.copy(alpha = 0.85f),
-        border = BorderStroke(1.dp, MagnifierGold.copy(alpha = 0.45f))
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 10.dp),
@@ -119,13 +121,15 @@ fun LocalModeNoticeBanner(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Icon(
-                imageVector = Icons.Filled.Info,
+                imageVector = if (isCloudAiActive) Icons.Filled.AutoAwesome else Icons.Filled.Info,
                 contentDescription = null,
-                tint = MagnifierGold,
+                tint = accentColor,
                 modifier = Modifier.size(18.dp)
             )
             Text(
-                text = stringResource(R.string.local_mode_notice),
+                text = stringResource(
+                    if (isCloudAiActive) R.string.gemini_active_notice else R.string.local_mode_notice
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -339,10 +343,29 @@ fun PronunciationReportCard(
                         )
                     }
                     Column {
-                        Text(
-                            text = stringResource(R.string.pronunciation_score_label),
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.pronunciation_score_label),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            if (report.isAiAnalyzed) {
+                                Surface(
+                                    color = ElectricBlue.copy(alpha = 0.22f),
+                                    shape = RoundedCornerShape(50)
+                                ) {
+                                    Text(
+                                        text = "Gemini AI",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = NeonAqua,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
                         Text(
                             text = "الوضوح ${report.clarityScore}%  •  الطلاقة ${report.fluencyScore}%",
                             style = MaterialTheme.typography.labelMedium,
@@ -437,6 +460,43 @@ fun PronunciationReportCard(
                                 color = fg,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (!report.toneAnalysisArabic.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    color = ElectricBlue.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, NeonAqua.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AutoAwesome,
+                            contentDescription = null,
+                            tint = NeonAqua,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column {
+                            Text(
+                                text = "تحليل النبرة والتنغيم (Voice & Tone):",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NeonAqua,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = report.toneAnalysisArabic,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }

@@ -96,4 +96,52 @@ class ConversationSafetyTest {
             db.close()
         }
     }
+
+    @Test
+    fun `audioClipRecorder wraps PCM as valid WAV and handles denied permission without crashing`() = runTest {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val recorder = com.example.speech.AudioClipRecorder(app)
+
+        var errorText: String? = null
+        val started = recorder.startRecording("conversation") { errorText = it }
+        assertTrue("Recording without permission must return false", !started)
+        assertTrue("Expected clear Arabic permission error", !errorText.isNullOrBlank())
+
+        val pcmSample = ByteArray(3200) { 1 }
+        val wav = recorder.wrapPcmAsWav(pcmSample)
+        assertEquals(44 + pcmSample.size, wav.size)
+        assertEquals("RIFF", String(wav.copyOfRange(0, 4), Charsets.US_ASCII))
+        assertEquals("WAVE", String(wav.copyOfRange(8, 12), Charsets.US_ASCII))
+        assertEquals("fmt ", String(wav.copyOfRange(12, 16), Charsets.US_ASCII))
+        assertEquals("data", String(wav.copyOfRange(36, 40), Charsets.US_ASCII))
+    }
+
+    @Test
+    fun `conversationViewModel tone recording toggles safely when permission denied`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val voiceCoach = VoiceCoachManager(context)
+        val recorder = com.example.speech.AudioClipRecorder(context)
+        try {
+            val repo = LearningRepository(db.wordDao(), db.lessonProgressDao())
+            val vm = ConversationViewModel(repo, LocalFallbackAiTutorRepository(), voiceCoach, recorder)
+
+            val collectJob = backgroundScope.launch {
+                vm.uiState.collect { }
+            }
+
+            vm.toggleAudioClipRecording()
+            advanceUntilIdle()
+
+            assertTrue("Expected Arabic notice when mic permission is denied", !vm.uiState.value.aiStatusNotice.isNullOrBlank())
+            assertTrue(!vm.uiState.value.isRecordingAudioClip)
+            collectJob.cancel()
+        } finally {
+            recorder.cancelRecording()
+            voiceCoach.release()
+            db.close()
+        }
+    }
 }
