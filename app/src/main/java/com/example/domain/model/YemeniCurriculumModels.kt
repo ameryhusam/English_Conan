@@ -20,12 +20,23 @@ enum class YemeniBookType(
     )
 }
 
+enum class YemeniExerciseType(
+    val labelArabic: String,
+    val badgeArabic: String
+) {
+    GRAMMAR_MCQ("القواعد والتراكيب", "قواعد"),
+    MISSING_LETTERS("إكمال الحروف الناقصة", "حروف ناقصة"),
+    COMPLETE_DIALOGUE("استكمال المحادثات", "محادثة"),
+    VOCAB_OR_PHONICS("المفردات والأصوات", "مفردات وأصوات")
+}
+
 data class YemeniVocabItem(
     val english: String,
     val arabic: String,
     val phonetic: String,
     val exampleEnglish: String,
-    val exampleArabic: String
+    val exampleArabic: String,
+    val categoryArabic: String = ""
 )
 
 data class YemeniLessonSection(
@@ -44,7 +55,12 @@ data class YemeniExercise(
     val questionEnglish: String,
     val options: List<String>,
     val correctAnswer: String,
-    val explanationArabic: String
+    val explanationArabic: String,
+    val type: YemeniExerciseType = YemeniExerciseType.GRAMMAR_MCQ,
+    val lessonId: String = "",
+    val letterMask: String = "",
+    val missingLettersHint: String = "",
+    val dialogueLines: List<Pair<String, String>> = emptyList()
 )
 
 data class YemeniUnit(
@@ -73,3 +89,57 @@ data class YemeniPageGuide(
     val spokenExamples: List<String>,
     val keyWords: List<Pair<String, String>>
 )
+
+object YemeniExerciseEvaluator {
+
+    fun hasAttempt(
+        exercise: YemeniExercise,
+        selectedOption: String?,
+        typedAnswer: String?
+    ): Boolean {
+        return when (exercise.type) {
+            YemeniExerciseType.MISSING_LETTERS ->
+                !typedAnswer.isNullOrBlank() || !selectedOption.isNullOrBlank()
+            else -> !selectedOption.isNullOrBlank()
+        }
+    }
+
+    fun isAnswerCorrect(
+        exercise: YemeniExercise,
+        selectedOption: String?,
+        typedAnswer: String?
+    ): Boolean {
+        if (exercise.type == YemeniExerciseType.MISSING_LETTERS) {
+            val candidate = (typedAnswer?.takeIf { it.isNotBlank() } ?: selectedOption)
+                .orEmpty()
+                .trim()
+                .lowercase()
+                .replace(Regex("\\s+"), " ")
+            if (candidate.isEmpty()) return false
+            val target = exercise.correctAnswer.trim().lowercase().replace(Regex("\\s+"), " ")
+            if (candidate == target) return true
+
+            val expectedMissing = extractMissingLetters(exercise.letterMask, target)
+            val normalizedCandidateLetters = candidate
+                .replace(" ", "")
+                .replace(",", "")
+                .replace("-", "")
+            return expectedMissing.isNotEmpty() && normalizedCandidateLetters == expectedMissing
+        }
+        val selected = selectedOption?.trim().orEmpty()
+        return selected.equals(exercise.correctAnswer.trim(), ignoreCase = true)
+    }
+
+    fun extractMissingLetters(letterMask: String, fullAnswer: String): String {
+        val compactMask = letterMask.replace(" ", "")
+        val compactAnswer = fullAnswer.trim().lowercase().replace(" ", "")
+        if (compactMask.length != compactAnswer.length) return ""
+        val sb = StringBuilder()
+        for (i in compactMask.indices) {
+            if (compactMask[i] == '_') {
+                sb.append(compactAnswer[i])
+            }
+        }
+        return sb.toString()
+    }
+}

@@ -1,5 +1,6 @@
 package com.example.ui.conversation
 
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 
 data class ConversationUiState(
     val scenarios: List<ConversationScenario> = BasicsCurriculum.scenarios,
@@ -43,6 +45,9 @@ class ConversationViewModel(
     companion object {
         const val VOICE_OWNER = "conversation"
     }
+
+    private val messageIdCounter = AtomicLong(0L)
+    private fun nextId(prefix: String): String = "${prefix}_${messageIdCounter.incrementAndGet()}"
 
     private val _selectedScenario = MutableStateFlow(BasicsCurriculum.scenarios.first())
     private val _turnIndex = MutableStateFlow(0)
@@ -119,7 +124,7 @@ class ConversationViewModel(
         _customWord.value = null
         _latestReport.value = null
         val greeting = ChatMessage(
-            id = "free_${System.currentTimeMillis()}",
+            id = nextId("free"),
             isFromConan = true,
             englishText = "Hello! Speak or type anything in English—I will reply immediately, fix grammar, and check your pronunciation.",
             arabicText = "أهلاً بك في المحادثة الفورية! تحدث أو اكتب أي جملة إنجليزية وسأرد فوراً مع تصحيح القواعد والنطق.",
@@ -143,7 +148,7 @@ class ConversationViewModel(
         _suggestedReplies.value = emptyList()
         _latestReport.value = null
         val prompt = ChatMessage(
-            id = "word_${System.currentTimeMillis()}",
+            id = nextId("word"),
             isFromConan = true,
             englishText = "Let's practice pronouncing: \"$word\". Listen carefully, then repeat it!",
             arabicText = "لنتدرّب على نطق كلمة \"$word\". استمع جيداً ثم كررها بصوت واضح!"
@@ -156,9 +161,9 @@ class ConversationViewModel(
         _selectedScenario.value = scenario
         _turnIndex.value = 0
         _latestReport.value = null
-        val firstTurn = scenario.turns.first()
+        val firstTurn = scenario.turns.firstOrNull() ?: return
         val msg = ChatMessage(
-            id = "conan_${firstTurn.id}_${System.currentTimeMillis()}",
+            id = nextId("conan_${firstTurn.id}"),
             isFromConan = true,
             englishText = firstTurn.conanPromptEnglish,
             arabicText = firstTurn.conanPromptArabic
@@ -182,6 +187,18 @@ class ConversationViewModel(
         }
     }
 
+    fun createSystemSpeechIntent(): Intent {
+        return voiceCoach.createSystemSpeechIntent("Speak your English response")
+    }
+
+    fun submitSystemSpeechResults(hypotheses: List<String>) {
+        val clean = hypotheses.map { it.trim() }.filter { it.isNotBlank() }
+        if (clean.isNotEmpty()) {
+            voiceCoach.resetListenState(VOICE_OWNER)
+            processUserSpeech(clean)
+        }
+    }
+
     fun submitTextAttempt(text: String) {
         if (text.isBlank()) return
         processUserSpeech(listOf(text.trim()))
@@ -199,7 +216,7 @@ class ConversationViewModel(
             _latestReport.value = null
             val turn = scenario.turns[nextIdx]
             val msg = ChatMessage(
-                id = "conan_${turn.id}_${System.currentTimeMillis()}",
+                id = nextId("conan_${turn.id}"),
                 isFromConan = true,
                 englishText = turn.conanPromptEnglish,
                 arabicText = turn.conanPromptArabic
@@ -210,7 +227,7 @@ class ConversationViewModel(
             }
         } else {
             val finishMsg = ChatMessage(
-                id = "done_${System.currentTimeMillis()}",
+                id = nextId("done"),
                 isFromConan = true,
                 englishText = "Case solved! You completed this conversation mission.",
                 arabicText = "أُغلقت القضية بنجاح! لقد أكملت حوار هذه المهمة."
@@ -228,7 +245,7 @@ class ConversationViewModel(
             val report = PronunciationEvaluator.evaluate(customWord, hypotheses)
             _latestReport.value = report
             val userMsg = ChatMessage(
-                id = "user_${System.currentTimeMillis()}",
+                id = nextId("user"),
                 isFromConan = false,
                 englishText = report.recognizedText.ifBlank { hypotheses.firstOrNull().orEmpty() },
                 report = report
@@ -251,7 +268,7 @@ class ConversationViewModel(
                 null
             }
             val userMsg = ChatMessage(
-                id = "user_${System.currentTimeMillis()}",
+                id = nextId("user"),
                 isFromConan = false,
                 englishText = spoken,
                 report = clarityReport
@@ -261,9 +278,9 @@ class ConversationViewModel(
             viewModelScope.launch {
                 try {
                     val reply = aiTutorRepository.respondToFreeChat(spoken)
-                    _suggestedReplies.value = reply.suggestedReplies
+                    _suggestedReplies.value = reply.suggestedReplies.distinct()
                     val conanMsg = ChatMessage(
-                        id = "conan_free_${System.currentTimeMillis()}",
+                        id = nextId("conan_free"),
                         isFromConan = true,
                         englishText = reply.englishReply,
                         arabicText = reply.arabicExplanation,
@@ -278,7 +295,7 @@ class ConversationViewModel(
                     throw e
                 } catch (e: Exception) {
                     val errMsg = ChatMessage(
-                        id = "err_${System.currentTimeMillis()}",
+                        id = nextId("err"),
                         isFromConan = true,
                         englishText = "Let's try again slowly!",
                         arabicText = e.localizedMessage ?: "تعذّر توليد الرد المحلي."
@@ -296,7 +313,7 @@ class ConversationViewModel(
         _latestReport.value = report
 
         val userMsg = ChatMessage(
-            id = "user_${System.currentTimeMillis()}",
+            id = nextId("user"),
             isFromConan = false,
             englishText = report.recognizedText.ifBlank { hypotheses.firstOrNull().orEmpty() },
             report = report

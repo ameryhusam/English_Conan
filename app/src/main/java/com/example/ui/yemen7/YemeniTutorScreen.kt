@@ -1,7 +1,10 @@
 package com.example.ui.yemen7
 
 import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
+import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -22,31 +25,28 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkAdd
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SlowMotionVideo
 import androidx.compose.material.icons.filled.TipsAndUpdates
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -56,6 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,22 +75,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.domain.model.YemeniBookType
-import com.example.domain.model.YemeniExercise
 import com.example.domain.model.YemeniLessonSection
 import com.example.domain.model.YemeniUnit
-import com.example.domain.model.YemeniVocabItem
 import com.example.speech.SpeechListenState
 import com.example.ui.components.CosmicBackdrop
 import com.example.ui.components.PronunciationReportCard
 import com.example.ui.components.SpeechMicButton
-import com.example.ui.theme.BowtieCrimson
-import com.example.ui.theme.ClueEmerald
-import com.example.ui.theme.ClueEmeraldContainer
-import com.example.ui.theme.ClueRed
-import com.example.ui.theme.ClueRedContainer
 import com.example.ui.theme.CosmicBorder
 import com.example.ui.theme.CosmicSurface
 import com.example.ui.theme.CosmicSurfaceHigh
@@ -107,6 +104,8 @@ fun YemeniTutorScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var fallbackErrorNotice by remember { mutableStateOf<String?>(null) }
 
     var hasMicPermission by remember {
         mutableStateOf(
@@ -114,12 +113,42 @@ fun YemeniTutorScreen(
                 PackageManager.PERMISSION_GRANTED
         )
     }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasMicPermission = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.RECORD_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasMicPermission = granted
         if (granted) {
+            fallbackErrorNotice = null
             viewModel.toggleMicListening()
+        }
+    }
+
+    val systemSpeechLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val matches = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.filter { it.isNotBlank() }
+                .orEmpty()
+            if (matches.isNotEmpty()) {
+                fallbackErrorNotice = null
+                viewModel.submitSystemSpeechResults(matches)
+            }
         }
     }
 
@@ -132,6 +161,21 @@ fun YemeniTutorScreen(
     }
 
     val unit = state.selectedUnit
+    val visibleExercises = remember(unit, state.selectedExamLessonId, state.selectedExerciseTypeFilter) {
+        unit.workbookExercises.filter { ex ->
+            (state.selectedExamLessonId == null || ex.lessonId == state.selectedExamLessonId) &&
+                (state.selectedExerciseTypeFilter == null || ex.type == state.selectedExerciseTypeFilter)
+        }
+    }
+    val filteredVocab = remember(unit, state.vocabSearchQuery) {
+        val q = state.vocabSearchQuery.trim().lowercase()
+        if (q.isEmpty()) unit.vocabulary
+        else unit.vocabulary.filter {
+            it.english.lowercase().contains(q) ||
+                it.arabic.contains(q) ||
+                it.categoryArabic.contains(q)
+        }
+    }
 
     CosmicBackdrop(modifier = modifier) {
         Column(
@@ -146,7 +190,7 @@ fun YemeniTutorScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item {
+                item(key = "header_${unit.id}") {
                     YemeniTutorHeaderCard(
                         unit = unit,
                         bestScore = state.progressByUnit[unit.id]?.bestScore ?: 0,
@@ -155,28 +199,23 @@ fun YemeniTutorScreen(
                     )
                 }
 
-                // Unit Selector (1 to 8)
-                item {
+                item(key = "unit_selector") {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         items(state.units, key = { it.unitNumber }) { item ->
-                            val selected = item.unitNumber == unit.unitNumber
                             FilterChip(
-                                selected = selected,
+                                selected = item.unitNumber == unit.unitNumber,
                                 onClick = { viewModel.selectUnit(item.unitNumber) },
-                                label = {
-                                    Text("الوحدة ${item.unitNumber}", fontWeight = FontWeight.SemiBold)
-                                },
+                                label = { Text("الوحدة ${item.unitNumber}", fontWeight = FontWeight.SemiBold) },
                                 modifier = Modifier.testTag("yemen_unit_chip_${item.unitNumber}")
                             )
                         }
                     }
                 }
 
-                // Mode Tabs (Lessons / PDF Book Browser / Workbook Exercises / Vocabulary)
-                item {
+                item(key = "mode_tabs") {
                     TabRow(
                         selectedTabIndex = state.activeTab.ordinal,
                         containerColor = CosmicSurface,
@@ -202,20 +241,23 @@ fun YemeniTutorScreen(
 
                 when (state.activeTab) {
                     YemeniTutorTab.LESSONS -> {
-                        item {
+                        item(key = "grammar_summary_${unit.id}") {
                             GrammarSummaryCard(unit = unit)
                         }
                         items(unit.sections, key = { it.id }) { section ->
+                            val lessonExamCount = unit.workbookExercises.count { it.lessonId == section.id }
                             YemeniSectionCard(
                                 section = section,
+                                lessonExamCount = lessonExamCount,
                                 onSpeak = { text, slow -> viewModel.speakEnglish(text, slow) },
-                                onPractice = { text -> viewModel.startPractice(text) }
+                                onPractice = { text -> viewModel.startPractice(text) },
+                                onStartLessonExam = { viewModel.openExamForLesson(section.id) }
                             )
                         }
                     }
 
                     YemeniTutorTab.BOOK -> {
-                        item {
+                        item(key = "pdf_browser") {
                             YemeniBookBrowserPane(
                                 state = state,
                                 onSwitchBook = { viewModel.switchBookType(it) },
@@ -229,39 +271,64 @@ fun YemeniTutorScreen(
                     }
 
                     YemeniTutorTab.WORKBOOK -> {
-                        item {
-                            val checkedCount = unit.workbookExercises.count { it.id in state.checkedExerciseIds }
-                            val correctCount = unit.workbookExercises.count {
-                                it.id in state.checkedExerciseIds && state.selectedAnswers[it.id] == it.correctAnswer
+                        item(key = "exam_header_${unit.id}") {
+                            YemeniExamHeaderAndFilters(
+                                unit = unit,
+                                visibleExercises = visibleExercises,
+                                state = state,
+                                onSelectLessonFilter = { viewModel.selectExamLessonFilter(it) },
+                                onSelectTypeFilter = { viewModel.selectExerciseTypeFilter(it) },
+                                onGradeAll = { viewModel.gradeAllVisibleExercises(visibleExercises) },
+                                onResetExam = { viewModel.resetCurrentExam(visibleExercises) }
+                            )
+                        }
+                        if (visibleExercises.isEmpty()) {
+                            item(key = "empty_exam_filter") {
+                                Surface(
+                                    color = CosmicSurface,
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "لا توجد أسئلة مطابقة لهذا التصفية في هذا الدرس، اختر (جميع الأنواع) لعرض كامل أسئلة الدرس أو الوحدة.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                }
                             }
-                            Surface(
-                                color = CosmicSurfaceHigh,
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, CosmicBorder.copy(alpha = 0.6f)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "تمارين كتاب النشاط (${unit.workbookPageRange}) • الصحيحة: $correctCount / ${unit.workbookExercises.size} (تم التحقق: $checkedCount)",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MagnifierGold,
-                                    modifier = Modifier.padding(12.dp)
+                        } else {
+                            items(visibleExercises, key = { it.id }) { exercise ->
+                                InteractiveExamExerciseCard(
+                                    exercise = exercise,
+                                    selectedOption = state.selectedAnswers[exercise.id],
+                                    typedMissingAnswer = state.typedMissingAnswers[exercise.id],
+                                    isChecked = exercise.id in state.checkedExerciseIds,
+                                    onSelectOption = { opt -> viewModel.selectExerciseOption(exercise.id, opt) },
+                                    onTypedMissingChange = { typed ->
+                                        viewModel.updateMissingLettersInput(exercise.id, typed)
+                                    },
+                                    onCheck = { viewModel.checkExercise(exercise) },
+                                    onSpeak = { txt -> viewModel.speakEnglish(txt) }
                                 )
                             }
-                        }
-                        items(unit.workbookExercises, key = { it.id }) { exercise ->
-                            WorkbookExerciseCard(
-                                exercise = exercise,
-                                selectedOption = state.selectedAnswers[exercise.id],
-                                isChecked = exercise.id in state.checkedExerciseIds,
-                                onSelectOption = { opt -> viewModel.selectExerciseOption(exercise.id, opt) },
-                                onCheck = { viewModel.checkExercise(exercise) },
-                                onSpeak = { viewModel.speakEnglish(exercise.correctAnswer) }
-                            )
                         }
                     }
 
                     YemeniTutorTab.VOCABULARY -> {
-                        items(unit.vocabulary, key = { "${unit.id}_${it.english}" }) { vocab ->
+                        item(key = "vocab_header_${unit.id}") {
+                            YemeniVocabHeaderControls(
+                                unit = unit,
+                                filteredCount = filteredVocab.size,
+                                searchQuery = state.vocabSearchQuery,
+                                onSearchChange = { viewModel.updateVocabSearchQuery(it) },
+                                onSaveAllUnitVocab = { viewModel.saveAllUnitVocabToWordbook(unit) }
+                            )
+                        }
+                        itemsIndexed(
+                            items = filteredVocab,
+                            key = { idx, item -> "${unit.id}_${idx}_${item.english}" }
+                        ) { _, vocab ->
                             YemeniVocabCard(
                                 item = vocab,
                                 isSaved = vocab.english.lowercase() in state.savedWordSet,
@@ -273,8 +340,7 @@ fun YemeniTutorScreen(
                     }
                 }
 
-                // Bottom space so Floating Conan Assistant never covers the last card's buttons
-                item {
+                item(key = "bottom_assistant_spacer") {
                     Spacer(modifier = Modifier.height(72.dp))
                 }
             }
@@ -292,11 +358,22 @@ fun YemeniTutorScreen(
                 listenState = state.listenState,
                 isSpeechAvailable = state.isSpeechAvailable,
                 hasMicPermission = hasMicPermission,
+                fallbackErrorNotice = fallbackErrorNotice,
                 report = state.latestReport,
                 onRequestMic = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
                 onToggleMic = {
                     if (hasMicPermission) viewModel.toggleMicListening()
                     else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                },
+                onLaunchSystemSpeech = {
+                    try {
+                        fallbackErrorNotice = null
+                        systemSpeechLauncher.launch(viewModel.createSystemSpeechIntent())
+                    } catch (_: ActivityNotFoundException) {
+                        fallbackErrorNotice = "لا توجد خدمة نوافذ صوتية على الجهاز؛ اكتب الكلمة بالأسفل."
+                    } catch (_: Exception) {
+                        fallbackErrorNotice = "تعذّر فتح نافذة الصوت، استخدم الكتابة بالأسفل."
+                    }
                 },
                 onListenNormal = { viewModel.speakEnglish(practicingText, slow = false) },
                 onListenSlow = { viewModel.speakEnglish(practicingText, slow = true) },
@@ -348,25 +425,15 @@ private fun YemeniTutorHeaderCard(
                             color = MagnifierGold
                         )
                     }
+                    Text(unit.titleArabic, style = MaterialTheme.typography.titleLarge, color = Color.White)
                     Text(
-                        text = unit.titleArabic,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "${unit.titleEnglish} • إتقان التمارين: $bestScore%",
+                        text = "${unit.titleEnglish} • إتقان الامتحان: $bestScore%",
                         style = MaterialTheme.typography.labelMedium,
                         color = NeonAqua
                     )
                 }
             }
-
-            Text(
-                text = unit.tutorIntroArabic,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
+            Text(unit.tutorIntroArabic, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = onOpenPupilBook,
@@ -420,11 +487,7 @@ private fun GrammarSummaryCard(unit: YemeniUnit) {
                             .size(16.dp)
                             .padding(top = 2.dp)
                     )
-                    Text(
-                        text = rule,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White
-                    )
+                    Text(text = rule, style = MaterialTheme.typography.bodyMedium, color = Color.White)
                 }
             }
         }
@@ -434,8 +497,10 @@ private fun GrammarSummaryCard(unit: YemeniUnit) {
 @Composable
 private fun YemeniSectionCard(
     section: YemeniLessonSection,
+    lessonExamCount: Int,
     onSpeak: (String, Boolean) -> Unit,
-    onPractice: (String) -> Unit
+    onPractice: (String) -> Unit,
+    onStartLessonExam: () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(18.dp),
@@ -444,15 +509,9 @@ private fun YemeniSectionCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(section.titleArabic, style = MaterialTheme.typography.titleMedium, color = Color.White)
-                    Text(section.pageLabel, style = MaterialTheme.typography.labelSmall, color = NeonAqua)
-                }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(section.titleArabic, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Text("${section.titleEnglish} • ${section.pageLabel}", style = MaterialTheme.typography.labelSmall, color = NeonAqua)
             }
             Text(section.explanationArabic, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -470,32 +529,19 @@ private fun YemeniSectionCard(
                             fontWeight = FontWeight.SemiBold,
                             color = NeonAqua
                         )
-                        Text(
-                            text = ar,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White
-                        )
+                        Text(text = ar, style = MaterialTheme.typography.bodyMedium, color = Color.White)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = { onSpeak(en, false) },
-                                modifier = Modifier.minimumInteractiveComponentSize()
-                            ) {
+                            OutlinedButton(onClick = { onSpeak(en, false) }, modifier = Modifier.minimumInteractiveComponentSize()) {
                                 Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text("استماع")
                             }
-                            OutlinedButton(
-                                onClick = { onSpeak(en, true) },
-                                modifier = Modifier.minimumInteractiveComponentSize()
-                            ) {
+                            OutlinedButton(onClick = { onSpeak(en, true) }, modifier = Modifier.minimumInteractiveComponentSize()) {
                                 Icon(Icons.Filled.SlowMotionVideo, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text("بطيء")
                             }
-                            Button(
-                                onClick = { onPractice(en) },
-                                modifier = Modifier.minimumInteractiveComponentSize()
-                            ) {
+                            Button(onClick = { onPractice(en) }, modifier = Modifier.minimumInteractiveComponentSize()) {
                                 Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text("نطق")
@@ -517,184 +563,18 @@ private fun YemeniSectionCard(
                     modifier = Modifier.padding(10.dp)
                 )
             }
-        }
-    }
-}
 
-@Composable
-private fun WorkbookExerciseCard(
-    exercise: YemeniExercise,
-    selectedOption: String?,
-    isChecked: Boolean,
-    onSelectOption: (String) -> Unit,
-    onCheck: () -> Unit,
-    onSpeak: () -> Unit
-) {
-    val isCorrect = isChecked && selectedOption == exercise.correctAnswer
-    val borderColor = when {
-        !isChecked -> CosmicBorder.copy(alpha = 0.6f)
-        isCorrect -> ClueEmerald
-        else -> ClueRed
-    }
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = CosmicSurface),
-        border = BorderStroke(1.5.dp, borderColor),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("workbook_exercise_${exercise.id}")
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(exercise.promptArabic, style = MaterialTheme.typography.labelLarge, color = MagnifierGold)
-            Text(
-                text = exercise.questionEnglish,
-                style = MaterialTheme.typography.titleMedium,
-                fontFamily = PlusJakartaFontFamily,
-                color = Color.White
-            )
-            exercise.options.forEach { option ->
-                val chosen = selectedOption == option
-                Surface(
-                    onClick = { onSelectOption(option) },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (chosen) ElectricBlue.copy(alpha = 0.25f) else CosmicSurfaceHigh,
-                    border = BorderStroke(1.dp, if (chosen) NeonAqua else CosmicBorder.copy(alpha = 0.4f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = chosen, onClick = { onSelectOption(option) })
-                        Text(
-                            text = option,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontFamily = PlusJakartaFontFamily,
-                            color = Color.White
-                        )
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Button(
-                    onClick = onCheck,
-                    enabled = selectedOption != null,
-                    colors = ButtonDefaults.buttonColors(containerColor = BowtieCrimson),
+            if (lessonExamCount > 0) {
+                OutlinedButton(
+                    onClick = onStartLessonExam,
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .minimumInteractiveComponentSize()
-                        .testTag("check_exercise_${exercise.id}")
+                        .testTag("lesson_exam_button_${section.id}")
                 ) {
-                    Text("تحقق من الإجابة")
-                }
-                IconButton(onClick = onSpeak, modifier = Modifier.minimumInteractiveComponentSize()) {
-                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "نطق الإجابة", tint = NeonAqua)
-                }
-            }
-
-            if (isChecked) {
-                Surface(
-                    color = if (isCorrect) ClueEmeraldContainer else ClueRedContainer,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = null,
-                            tint = if (isCorrect) ClueEmerald else ClueRed
-                        )
-                        Text(
-                            text = if (isCorrect) {
-                                "أحسنت! ${exercise.explanationArabic}"
-                            } else {
-                                "الإجابة الصحيحة: ${exercise.correctAnswer} — ${exercise.explanationArabic}"
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (isCorrect) ClueEmerald else ClueRed
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun YemeniVocabCard(
-    item: YemeniVocabItem,
-    isSaved: Boolean,
-    onSpeak: (Boolean) -> Unit,
-    onPractice: () -> Unit,
-    onSave: () -> Unit
-) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = CosmicSurface),
-        border = BorderStroke(1.dp, CosmicBorder.copy(alpha = 0.6f)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.english,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontFamily = PlusJakartaFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        color = NeonAqua
-                    )
-                    Text(
-                        text = "${item.arabic}  •  ${item.phonetic}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White
-                    )
-                }
-                IconButton(
-                    onClick = onSave,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("save_yemen_vocab_${item.english.lowercase()}")
-                ) {
-                    Icon(
-                        imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Filled.BookmarkAdd,
-                        contentDescription = "حفظ الكلمة في القاموس",
-                        tint = if (isSaved) BowtieCrimson else MagnifierGold
-                    )
-                }
-            }
-            Text(
-                text = "${item.exampleEnglish}\n${item.exampleArabic}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onSpeak(false) }, modifier = Modifier.minimumInteractiveComponentSize()) {
-                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("استماع")
-                }
-                OutlinedButton(onClick = { onSpeak(true) }, modifier = Modifier.minimumInteractiveComponentSize()) {
-                    Icon(Icons.Filled.SlowMotionVideo, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("بطيء")
-                }
-                Button(onClick = onPractice, modifier = Modifier.minimumInteractiveComponentSize()) {
-                    Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("تقييم النطق")
+                    Icon(Icons.Filled.Quiz, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("امتحان هذا الدرس ($lessonExamCount أسئلة شاملة)")
                 }
             }
         }
@@ -707,9 +587,11 @@ private fun YemeniPracticeSheet(
     listenState: SpeechListenState,
     isSpeechAvailable: Boolean,
     hasMicPermission: Boolean,
+    fallbackErrorNotice: String?,
     report: com.example.domain.model.PronunciationReport?,
     onRequestMic: () -> Unit,
     onToggleMic: () -> Unit,
+    onLaunchSystemSpeech: () -> Unit,
     onListenNormal: () -> Unit,
     onListenSlow: () -> Unit,
     onSpeakCorrection: () -> Unit,
@@ -743,15 +625,31 @@ private fun YemeniPracticeSheet(
                 Text(stringResource(R.string.grant_mic_permission))
             }
         }
-        SpeechMicButton(
-            isListening = listenState is SpeechListenState.Listening,
-            rmsDb = (listenState as? SpeechListenState.Listening)?.rmsDb ?: 0f,
-            onClick = onToggleMic,
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            testTag = "yemen_mic_button"
-        )
-        if (!isSpeechAvailable) {
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SpeechMicButton(
+                isListening = listenState is SpeechListenState.Listening,
+                rmsDb = (listenState as? SpeechListenState.Listening)?.rmsDb ?: 0f,
+                onClick = onToggleMic,
+                modifier = Modifier.weight(1f),
+                testTag = "yemen_mic_button"
+            )
+            OutlinedButton(onClick = onLaunchSystemSpeech, modifier = Modifier.minimumInteractiveComponentSize()) {
+                Icon(Icons.Filled.RecordVoiceOver, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.system_voice_fallback))
+            }
+        }
+        if (listenState is SpeechListenState.Error) {
+            Text(listenState.messageArabic, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+        } else if (!isSpeechAvailable) {
             Text(stringResource(R.string.speech_unavailable_hint), style = MaterialTheme.typography.labelMedium)
+        }
+        if (fallbackErrorNotice != null) {
+            Text(fallbackErrorNotice, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
         }
         Row(
             modifier = Modifier.fillMaxWidth(),

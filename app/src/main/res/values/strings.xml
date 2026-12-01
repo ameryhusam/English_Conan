@@ -38,6 +38,7 @@
     <string name="speech_unavailable_hint">خدمة التعرف الصوتي غير متوفرة على هذا الجهاز، يمكنك كتابة الجملة لمقارنتها وتقييمها.</string>
     <string name="type_fallback_label">اكتب ردك أو جملتك بالإنجليزية…</string>
     <string name="check_text_button">تحقق</string>
+    <string name="system_voice_fallback">صوت النظام</string>
 
     <!-- OCR & Camera Scanner -->
     <string name="scanner_title">عدسة كونان للتعرف على الكلمات (OCR)</string>

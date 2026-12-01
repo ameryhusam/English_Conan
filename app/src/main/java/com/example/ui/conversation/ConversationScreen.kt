@@ -1,7 +1,10 @@
 package com.example.ui.conversation
 
 import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
+import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +37,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -46,6 +52,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +70,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.domain.model.ChatMessage
@@ -88,8 +98,10 @@ fun ConversationScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val listState = rememberLazyListState()
     var typedInput by remember { mutableStateOf("") }
+    var fallbackErrorNotice by remember { mutableStateOf<String?>(null) }
 
     var hasMicPermission by remember {
         mutableStateOf(
@@ -97,24 +109,71 @@ fun ConversationScreen(
                 PackageManager.PERMISSION_GRANTED
         )
     }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasMicPermission = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.RECORD_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasMicPermission = granted
         if (granted) {
+            fallbackErrorNotice = null
             viewModel.toggleMicListening()
+        }
+    }
+
+    val systemSpeechLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val matches = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.filter { it.isNotBlank() }
+                .orEmpty()
+            if (matches.isNotEmpty()) {
+                fallbackErrorNotice = null
+                viewModel.submitSystemSpeechResults(matches)
+            }
+        }
+    }
+
+    val launchSystemSpeechDialog: () -> Unit = {
+        try {
+            fallbackErrorNotice = null
+            systemSpeechLauncher.launch(viewModel.createSystemSpeechIntent())
+        } catch (_: ActivityNotFoundException) {
+            fallbackErrorNotice = "لا توجد خدمة نوافذ صوتية مثبتة على هذا الجهاز؛ استخدم خانة الكتابة بالأسفل."
+        } catch (_: Exception) {
+            fallbackErrorNotice = "تعذّر فتح نافذة الصوت، يمكنك كتابة الجملة بالأسفل."
         }
     }
 
     LaunchedEffect(state.messages.size) {
         if (state.messages.isNotEmpty()) {
-            listState.animateScrollToItem(state.messages.lastIndex)
+            try {
+                listState.animateScrollToItem(state.messages.lastIndex)
+            } catch (_: Exception) {
+                // Ignore scroll cancellation if list changes rapidly
+            }
         }
     }
 
     CosmicBackdrop(modifier = modifier) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
@@ -180,11 +239,12 @@ fun ConversationScreen(
 
                         Spacer(modifier = Modifier.height(8.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            item {
+                            item(key = "free_chat_chip") {
                                 FilterChip(
                                     selected = state.isFreeChatMode,
                                     onClick = { viewModel.enableFreeChatMode() },
-                                    label = { Text("محادثة فورية حرة") }
+                                    label = { Text("محادثة فورية حرة") },
+                                    modifier = Modifier.testTag("free_chat_mode_chip")
                                 )
                             }
                             items(state.scenarios, key = { it.id }) { scenario ->
@@ -210,7 +270,7 @@ fun ConversationScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (state.isFreeChatMode) {
-                        item {
+                        item(key = "local_notice_banner") {
                             LocalModeNoticeBanner(compact = true)
                         }
                     }
@@ -223,7 +283,7 @@ fun ConversationScreen(
                     }
                 }
 
-                // Bottom Hint + Quick Replies + Microphone + Fallback Input Controls
+                // Bottom Hint + Quick Replies + Microphone + System Speech Fallback + Input
                 Surface(
                     color = CosmicSurface,
                     tonalElevation = 4.dp,
@@ -234,9 +294,15 @@ fun ConversationScreen(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        if (state.isFreeChatMode && state.suggestedReplies.isNotEmpty()) {
+                        val uniqueSuggestions = remember(state.suggestedReplies) {
+                            state.suggestedReplies.distinct()
+                        }
+                        if (state.isFreeChatMode && uniqueSuggestions.isNotEmpty()) {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(state.suggestedReplies, key = { it }) { suggestion ->
+                                itemsIndexed(
+                                    items = uniqueSuggestions,
+                                    key = { index, suggestion -> "${index}_$suggestion" }
+                                ) { _, suggestion ->
                                     AssistChip(
                                         onClick = {
                                             viewModel.speakText(suggestion, slow = false)
@@ -332,9 +398,40 @@ fun ConversationScreen(
                                 color = MagnifierGold
                             )
                         } else if (listenState is SpeechListenState.Error) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = listenState.messageArabic,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (listenState.needsSystemFallback) {
+                                    OutlinedButton(
+                                        onClick = launchSystemSpeechDialog,
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("system_speech_fallback_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.RecordVoiceOver,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(stringResource(R.string.system_voice_fallback))
+                                    }
+                                }
+                            }
+                        }
+
+                        if (fallbackErrorNotice != null) {
                             Text(
-                                text = listenState.messageArabic,
-                                style = MaterialTheme.typography.labelMedium,
+                                text = fallbackErrorNotice.orEmpty(),
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
@@ -371,6 +468,21 @@ fun ConversationScreen(
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp)
                                     )
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = launchSystemSpeechDialog,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("conversation_system_voice_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.RecordVoiceOver,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(stringResource(R.string.system_voice_fallback))
                                 }
                             }
                         }
@@ -444,7 +556,7 @@ private fun ChatBubbleItem(
                         )
                         IconButton(
                             onClick = { onSpeak(message.englishText, false) },
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.minimumInteractiveComponentSize()
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
