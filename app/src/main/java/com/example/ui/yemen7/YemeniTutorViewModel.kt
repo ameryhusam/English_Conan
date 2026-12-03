@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 enum class YemeniTutorTab(val labelArabic: String) {
     LESSONS("الدروس والحوار"),
     BOOK("تصفح الكتاب"),
-    WORKBOOK("امتحانات النشاط"),
+    WORKBOOK("تمارين الدرس والنشاط"),
     VOCABULARY("المفردات")
 }
 
@@ -40,12 +40,12 @@ data class YemeniTutorUiState(
     val selectedUnit: YemeniUnit = YemeniCurriculumCatalog.units.first(),
     val activeTab: YemeniTutorTab = YemeniTutorTab.LESSONS,
     val selectedBookType: YemeniBookType = YemeniBookType.PUPIL_BOOK,
-    val currentPdfPage: Int = 3,
+    val currentPdfPage: Int = 4,
     val totalPdfPages: Int = 65,
     val pageBitmap: Bitmap? = null,
     val isLoadingPage: Boolean = false,
     val pageError: String? = null,
-    val currentPageGuide: YemeniPageGuide = YemeniCurriculumCatalog.explainBookPage(YemeniBookType.PUPIL_BOOK, 3),
+    val currentPageGuide: YemeniPageGuide = YemeniCurriculumCatalog.explainBookPage(YemeniBookType.PUPIL_BOOK, 4),
     val selectedAnswers: Map<String, String> = emptyMap(),
     val typedMissingAnswers: Map<String, String> = emptyMap(),
     val checkedExerciseIds: Set<String> = emptySet(),
@@ -73,7 +73,7 @@ class YemeniTutorViewModel(
 
     private data class BookRenderState(
         val bookType: YemeniBookType = YemeniBookType.PUPIL_BOOK,
-        val page: Int = 3,
+        val page: Int = 4,
         val totalPages: Int = 65,
         val bitmap: Bitmap? = null,
         val isLoading: Boolean = false,
@@ -172,7 +172,7 @@ class YemeniTutorViewModel(
     )
 
     init {
-        loadBookPage(YemeniBookType.PUPIL_BOOK, 3)
+        loadBookPage(YemeniBookType.PUPIL_BOOK, 4)
         viewModelScope.launch {
             voiceCoach.listenState.collect { state ->
                 if (state is SpeechListenState.Result && state.owner == VOICE_OWNER) {
@@ -200,6 +200,15 @@ class YemeniTutorViewModel(
     fun openExamForLesson(lessonId: String) {
         _examFilter.value = _examFilter.value.copy(lessonId = lessonId, exerciseType = null)
         _activeTab.value = YemeniTutorTab.WORKBOOK
+    }
+
+    fun openFullUnitExercises() {
+        _examFilter.value = _examFilter.value.copy(lessonId = null, exerciseType = null)
+        _activeTab.value = YemeniTutorTab.WORKBOOK
+    }
+
+    fun openUnitVocab() {
+        _activeTab.value = YemeniTutorTab.VOCABULARY
     }
 
     fun selectExamLessonFilter(lessonId: String?) {
@@ -243,7 +252,12 @@ class YemeniTutorViewModel(
 
     fun jumpToPage(page: Int) {
         val current = _bookState.value
-        loadBookPage(current.bookType, page.coerceIn(1, current.totalPages))
+        val clamped = page.coerceIn(1, current.totalPages)
+        val guide = YemeniCurriculumCatalog.explainBookPage(current.bookType, clamped)
+        if (guide.unitNumber in 1..8) {
+            _unitNumber.value = guide.unitNumber
+        }
+        loadBookPage(current.bookType, clamped)
     }
 
     private var loadPageJob: kotlinx.coroutines.Job? = null

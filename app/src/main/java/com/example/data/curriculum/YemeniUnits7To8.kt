@@ -1,7 +1,5 @@
 package com.example.data.curriculum
 
-import com.example.domain.model.YemeniExercise
-import com.example.domain.model.YemeniExerciseType
 import com.example.domain.model.YemeniLessonSection
 import com.example.domain.model.YemeniUnit
 import com.example.domain.model.YemeniVocabItem
@@ -18,7 +16,7 @@ object YemeniUnits7To8 {
             titleEnglish = "Unit 7: House, Furniture, Buildings, Ordinals & Street",
             titleArabic = "الوحدة 7: المنزل، الأثاث، المباني، الأعداد الترتيبية، والشارع",
             pupilBookPageRange = "ص 44–52",
-            pupilStartPdfPage = 46,
+            pupilStartPdfPage = 47,
             workbookPageRange = "ص 58–73",
             workbookStartPdfPage = 60,
             tutorIntroArabic = "الوحدة السابعة تشمل جميع دروس الطالب (ص 44–52) والنشاط (ص 58–73): أثاث الغرفة، مباني المدينة والأعداد الترتيبية (1st–7th)، وصف غرفة جاك بـ (There is/are)، غرف البيت وأغنية بيتي، قصة الهاتف يرن، وصف الشارع وحوار الشراء، مع كامل مفردات الوحدة 7 (WB ص 89)!",
@@ -110,112 +108,7 @@ object YemeniUnits7To8 {
                     conanTipArabic = "تذكّر الفرق بين (oo) في bookshop و(ou) في house و(ow) في town!"
                 )
             ),
-            workbookExercises = listOf(
-                YemeniExercise(
-                    id = "u7_ex1",
-                    lessonId = "u7_s1",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر الفعل الصحيح لوصف الجمع في الغرفة:",
-                    questionEnglish = "There ____ three armchairs in the living room.",
-                    options = listOf("is", "are", "am", "has"),
-                    correctAnswer = "are",
-                    explanationArabic = "الاسم three armchairs جمع، فنستخدم There are."
-                ),
-                YemeniExercise(
-                    id = "u7_ex2",
-                    lessonId = "u7_s2",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر الكتابة الصحيحة للعدد الترتيبي (5th) — WB ص 61:",
-                    questionEnglish = "Which is the correct spelling of 5th?",
-                    options = listOf("fiveth", "fith", "fifth", "fifty"),
-                    correctAnswer = "fifth",
-                    explanationArabic = "العدد الترتيبي الخامس يُكتب fifth وليس fiveth."
-                ),
-                YemeniExercise(
-                    id = "u7_ex3",
-                    lessonId = "u7_s4",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر حرف المكان الصحيح للوصف (أمام المسجد):",
-                    questionEnglish = "The car is ____ the mosque.",
-                    options = listOf("behind", "in front of", "under", "on"),
-                    correctAnswer = "in front of",
-                    explanationArabic = "in front of = أمام، بينما behind = خلف."
-                ),
-                YemeniExercise(
-                    id = "u7_ex4",
-                    lessonId = "u7_s3",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحرفين الناقصين لكلمة (مطبخ) من تمرين WB ص 64:",
-                    questionEnglish = "Complete the missing letters (ch/sh) for (مطبخ):",
-                    letterMask = "k i t _ _ e n",
-                    missingLettersHint = "الحرفان الناقصان: c, h",
-                    options = listOf("kitchen", "kishen", "kiten", "kitchin"),
-                    correctAnswer = "kitchen",
-                    explanationArabic = "تُكتب kitchen بحرفي ch في الوسط."
-                ),
-                YemeniExercise(
-                    id = "u7_ex5",
-                    lessonId = "u7_s1",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحرفين الناقصين لكلمة (وسادة) من WB ص 64:",
-                    questionEnglish = "Complete the missing letters for (وسادة):",
-                    letterMask = "c u _ _ i o n",
-                    missingLettersHint = "الحرفان الناقصان: s, h",
-                    options = listOf("cushion", "cuchion", "cusion", "cushin"),
-                    correctAnswer = "cushion",
-                    explanationArabic = "كلمة cushion تحوي صوت sh."
-                ),
-                YemeniExercise(
-                    id = "u7_ex6",
-                    lessonId = "u7_s4",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحرفين الناقصين لكلمة (شارع) من تمرين WB ص 68:",
-                    questionEnglish = "Complete (str-) in (شارع):",
-                    letterMask = "_ _ _ e e t",
-                    missingLettersHint = "الأحرف الناقصة: s, t, r",
-                    options = listOf("street", "steet", "sreet", "streat"),
-                    correctAnswer = "street",
-                    explanationArabic = "تبدأ كلمة street بالأحرف الثلاثة str."
-                ),
-                YemeniExercise(
-                    id = "u7_ex7",
-                    lessonId = "u7_s4",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل محادثة السؤال عن المكان في الشارع (PB ص 51 / WB ص 71):",
-                    questionEnglish = "Complete Saleh's helpful answer:",
-                    dialogueLines = listOf(
-                        "Tim" to "Excuse me, where can I buy fresh bread?",
-                        "Saleh" to "____"
-                    ),
-                    options = listOf(
-                        "At the bakery next to the bank.",
-                        "He is watching television.",
-                        "Yes, there are two lamps.",
-                        "I went yesterday."
-                    ),
-                    correctAnswer = "At the bakery next to the bank.",
-                    explanationArabic = "نشتري الخبز من المخبز (bakery) ونحدد مكانه بـ next to."
-                ),
-                YemeniExercise(
-                    id = "u7_ex8",
-                    lessonId = "u7_s3",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل مكالمة الهاتف (PB ص 49 / WB ص 69):",
-                    questionEnglish = "Complete the phone conversation:",
-                    dialogueLines = listOf(
-                        "Sameera" to "Hello, 54321?",
-                        "Tim" to "____"
-                    ),
-                    options = listOf(
-                        "Hello, can I speak to Fatma, please?",
-                        "There is a carpet on the floor.",
-                        "Two cartons of milk.",
-                        "Goodbye tomorrow."
-                    ),
-                    correctAnswer = "Hello, can I speak to Fatma, please?",
-                    explanationArabic = "عند الرد على الهاتف نطلب التحدث للشخص بعبارة Can I speak to..., please?."
-                )
-            )
+            workbookExercises = YemeniExercisesUnits5To8.unit7
         ),
         YemeniUnit(
             unitNumber = 8,
@@ -223,7 +116,7 @@ object YemeniUnits7To8 {
             titleEnglish = "Unit 8: Past Simple, Restaurants & Suggestions (Let's)",
             titleArabic = "الوحدة 8: الزمن الماضي، المطعم، والاقتراحات",
             pupilBookPageRange = "ص 53–62",
-            pupilStartPdfPage = 55,
+            pupilStartPdfPage = 56,
             workbookPageRange = "ص 74–94",
             workbookStartPdfPage = 76,
             tutorIntroArabic = "الوحدة الثامنة تختم منهج الصف السابع بالكامل (ص 53–62): الأفعال في الحاضر والماضي المنتظم (-ed) والشاذ، ماذا فعلوا أمس والجمعة الماضية؟ السؤال بـ Where were you / Did you...؟ حوار المطعم، الاقتراح بـ Let's، أغنية في طريقي للمدرسة، وقصة توم وآن وبيل، مع كامل مفردات الوحدة 8 (WB ص 90)!",
@@ -313,111 +206,7 @@ object YemeniUnits7To8 {
                     conanTipArabic = "مبروك إتمام دروس الصف السابع! استخدم قائمة Word List في الكتاب لمراجعة كل وحدة."
                 )
             ),
-            workbookExercises = listOf(
-                YemeniExercise(
-                    id = "u8_ex1",
-                    lessonId = "u8_s2",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "حوّل الفعل (buy) إلى الزمن الماضي (جدول WB ص 78):",
-                    questionEnglish = "Yesterday, Fatma ____ a nice scarf.",
-                    options = listOf("buyed", "buys", "bought", "buying"),
-                    correctAnswer = "bought",
-                    explanationArabic = "الفعل buy ماضيه شاذ وهو bought."
-                ),
-                YemeniExercise(
-                    id = "u8_ex2",
-                    lessonId = "u8_s2",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر فعل الكون الماضي الصحيح مع (you):",
-                    questionEnglish = "Where ____ you last Friday?",
-                    options = listOf("was", "were", "is", "are"),
-                    correctAnswer = "were",
-                    explanationArabic = "الضمير you يأخذ دائماً were في الماضي."
-                ),
-                YemeniExercise(
-                    id = "u8_ex3",
-                    lessonId = "u8_s2",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "صحّح الفعل بعد أداة السؤال الماضية (Did):",
-                    questionEnglish = "Did Ali ____ his grandfather yesterday?",
-                    options = listOf("visited", "visits", "visit", "visiting"),
-                    correctAnswer = "visit",
-                    explanationArabic = "مع Did يعود الفعل لمصدره المجرد (visit)."
-                ),
-                YemeniExercise(
-                    id = "u8_ex4",
-                    lessonId = "u8_s3",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر صيغة الاقتراح الصحيحة (PB ص 59):",
-                    questionEnglish = "____ go to the beach!",
-                    options = listOf("Does", "Let's", "Were", "Has"),
-                    correctAnswer = "Let's",
-                    explanationArabic = "نستخدم Let's + الفعل المجرد للاقتراح."
-                ),
-                YemeniExercise(
-                    id = "u8_ex5",
-                    lessonId = "u8_s1",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة لكلمة (أمس):",
-                    questionEnglish = "Complete the missing letters for (أمس):",
-                    letterMask = "y _ s t _ r d a y",
-                    missingLettersHint = "الحرفان الناقصان: e, e",
-                    options = listOf("yesterday", "yastarday", "yestirday", "yesday"),
-                    correctAnswer = "yesterday",
-                    explanationArabic = "كلمة yesterday تُكتب بحرف e بعد y وبعد t."
-                ),
-                YemeniExercise(
-                    id = "u8_ex6",
-                    lessonId = "u8_s3",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة لكلمة (شطيرة):",
-                    questionEnglish = "Complete the missing letters for (شطيرة):",
-                    letterMask = "s _ n d w _ c h",
-                    missingLettersHint = "الحرفان الناقصان: a, i",
-                    options = listOf("sandwich", "sendwich", "sandwetch", "sanwich"),
-                    correctAnswer = "sandwich",
-                    explanationArabic = "تُكتب sandwich بالحرف d الصامت في النطق السريع وبـ i قبل ch."
-                ),
-                YemeniExercise(
-                    id = "u8_ex7",
-                    lessonId = "u8_s3",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل محادثة المطعم (PB ص 58 / WB ص 79):",
-                    questionEnglish = "Complete the customer's order:",
-                    dialogueLines = listOf(
-                        "Waiter" to "Good afternoon. What do you want?",
-                        "Hassan" to "____",
-                        "Waiter" to "Here you are. Anything else?"
-                    ),
-                    options = listOf(
-                        "A chicken sandwich and an orange juice, please.",
-                        "Yesterday I went to the farm.",
-                        "I am wearing brown shoes.",
-                        "Where were you last Monday?"
-                    ),
-                    correctAnswer = "A chicken sandwich and an orange juice, please.",
-                    explanationArabic = "في المطعم نطلب الوجبة والمشروب مع كلمة please."
-                ),
-                YemeniExercise(
-                    id = "u8_ex8",
-                    lessonId = "u8_s4",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل الحوار عن عطلة أمس (PB ص 56 / WB ص 77):",
-                    questionEnglish = "Complete Bill's past-tense answer:",
-                    dialogueLines = listOf(
-                        "Tom" to "What did you do yesterday?",
-                        "Bill" to "____"
-                    ),
-                    options = listOf(
-                        "I visited my friend and played football.",
-                        "I am going to the park tomorrow.",
-                        "Yes, there is a sofa.",
-                        "Let's go to the bakery!"
-                    ),
-                    correctAnswer = "I visited my friend and played football.",
-                    explanationArabic = "السؤال What did you do...? يُجاب بأفعال في الزمن الماضي (visited / played)."
-                )
-            )
+            workbookExercises = YemeniExercisesUnits5To8.unit8
         )
     )
 }

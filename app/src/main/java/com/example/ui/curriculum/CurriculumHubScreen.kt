@@ -54,6 +54,7 @@ import com.example.data.curriculum.YemeniCurriculumCatalog
 import com.example.domain.model.BasicsLesson
 import com.example.domain.model.CefrLevel
 import com.example.domain.model.YemeniBookType
+import com.example.domain.model.YemeniLessonSection
 import com.example.domain.model.YemeniUnit
 import com.example.ui.components.CosmicBackdrop
 import com.example.ui.theme.ClueEmerald
@@ -75,6 +76,8 @@ fun CurriculumHubScreen(
     onOpenYemeniBookReader: (unitNumber: Int, bookType: YemeniBookType) -> Unit,
     onStartYemeniInteractiveLesson: (YemeniUnit) -> Unit,
     onStartBasicsLesson: (BasicsLesson) -> Unit,
+    onOpenYemeniUnitOverview: (unitNumber: Int) -> Unit = { _ -> },
+    onStartYemeniSectionDuolingo: (YemeniLessonSection, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     var activeTrack by remember { mutableStateOf(CurriculumTrack.YEMENI_7TH) }
@@ -140,6 +143,12 @@ fun CurriculumHubScreen(
                             onOpenBook = { bookType ->
                                 onOpenYemeniBookReader(unit.unitNumber, bookType)
                             },
+                            onOpenUnitOverview = {
+                                onOpenYemeniUnitOverview(unit.unitNumber)
+                            },
+                            onStartSectionDuolingo = { section ->
+                                onStartYemeniSectionDuolingo(section, unit.unitNumber)
+                            },
                             onStartInteractive = {
                                 onStartYemeniInteractiveLesson(unit)
                             }
@@ -182,6 +191,8 @@ private fun YemeniUnitAccordionCard(
     isExpanded: Boolean,
     onToggleExpand: () -> Unit,
     onOpenBook: (YemeniBookType) -> Unit,
+    onOpenUnitOverview: () -> Unit,
+    onStartSectionDuolingo: (YemeniLessonSection) -> Unit,
     onStartInteractive: () -> Unit
 ) {
     Card(
@@ -214,7 +225,11 @@ private fun YemeniUnitAccordionCard(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = unit.titleArabic, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
-                    Text(text = unit.titleEnglish, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = "${unit.titleEnglish} • ${unit.sections.size} دروس • ${unit.vocabulary.size} مفردة • ${unit.workbookExercises.size} تمرين",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -260,6 +275,58 @@ private fun YemeniUnitAccordionCard(
                         }
                     }
 
+                    OutlinedButton(
+                        onClick = onOpenUnitOverview,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                    ) {
+                        Icon(Icons.Filled.School, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("دروس، قاموس مفردات، وتمارين الوحدة (${unit.workbookExercises.size} تمرين)")
+                    }
+
+                    // Individual lessons in this unit with direct Duolingo launch
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        unit.sections.forEach { section ->
+                            Surface(
+                                color = CosmicSurfaceHigh,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onStartSectionDuolingo(section) }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = section.titleArabic,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = Color.White,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = section.pageLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = NeonAqua
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Filled.PlayCircle,
+                                        contentDescription = "تدريب دولينجو للدرس",
+                                        tint = ClueEmerald,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Button(
                         onClick = onStartInteractive,
                         modifier = Modifier
@@ -269,7 +336,7 @@ private fun YemeniUnitAccordionCard(
                     ) {
                         Icon(Icons.Filled.PlayCircle, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("بدء الدرس التفاعلي (دولينجو ومفردات)", fontWeight = FontWeight.Bold)
+                        Text("مراجعة دولينجو الشاملة للوحدة ${unit.unitNumber}", fontWeight = FontWeight.Bold)
                     }
                 }
             }

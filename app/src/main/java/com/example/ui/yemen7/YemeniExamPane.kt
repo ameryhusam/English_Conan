@@ -101,7 +101,7 @@ fun YemeniExamHeaderAndFilters(
                 ) {
                     Icon(Icons.Filled.Quiz, contentDescription = null, tint = MagnifierGold)
                     Text(
-                        text = "امتحانات الوحدة ${unit.unitNumber} (${unit.workbookPageRange})",
+                        text = "تمارين الوحدة ${unit.unitNumber} (كتاب النشاط ${unit.workbookPageRange})",
                         style = MaterialTheme.typography.titleMedium,
                         color = MagnifierGold,
                         fontWeight = FontWeight.Bold
@@ -143,7 +143,7 @@ fun YemeniExamHeaderAndFilters(
                 FilterChip(
                     selected = state.selectedExamLessonId == null,
                     onClick = { onSelectLessonFilter(null) },
-                    label = { Text("امتحان شامل للوحدة") },
+                    label = { Text("تمارين شاملة للوحدة (${unit.workbookExercises.size})") },
                     modifier = Modifier.testTag("exam_scope_all_chip")
                 )
             }

@@ -1,0 +1,422 @@
+package com.example.data.curriculum
+
+import com.example.domain.model.YemeniExercise
+import com.example.domain.model.YemeniExerciseType
+
+/**
+ * Intensive, comprehensive exercises extracted directly from Workbook 1 (pp. 35–83)
+ * and Pupil's Book 1 (pp. 29–62) across Units 5–8.
+ */
+object YemeniExercisesUnits5To8 {
+
+    private fun mcq(
+        id: String, lessonId: String, promptAr: String, qEn: String,
+        opts: List<String>, ans: String, expAr: String
+    ) = YemeniExercise(id, promptAr, qEn, opts, ans, expAr, YemeniExerciseType.GRAMMAR_MCQ, lessonId)
+
+    private fun phon(
+        id: String, lessonId: String, promptAr: String, qEn: String,
+        opts: List<String>, ans: String, expAr: String
+    ) = YemeniExercise(id, promptAr, qEn, opts, ans, expAr, YemeniExerciseType.VOCAB_OR_PHONICS, lessonId)
+
+    private fun miss(
+        id: String, lessonId: String, promptAr: String, qEn: String,
+        mask: String, hint: String, opts: List<String>, ans: String, expAr: String
+    ) = YemeniExercise(
+        id, promptAr, qEn, opts, ans, expAr,
+        YemeniExerciseType.MISSING_LETTERS, lessonId, mask, hint
+    )
+
+    private fun dlg(
+        id: String, lessonId: String, promptAr: String, qEn: String,
+        lines: List<Pair<String, String>>, opts: List<String>, ans: String, expAr: String
+    ) = YemeniExercise(
+        id, promptAr, qEn, opts, ans, expAr,
+        YemeniExerciseType.COMPLETE_DIALOGUE, lessonId, dialogueLines = lines
+    )
+
+    val unit5: List<YemeniExercise> = listOf(
+        phon("u5_ex1", "u5_s1", "طابق اليوم باختصاره الصحيح — WB p.37 (5.3):",
+            "What is the abbreviation 'Wed.' short for?",
+            listOf("Tuesday", "Wednesday", "Thursday", "Saturday"), "Wednesday",
+            "Sat.=Saturday, Sun.=Sunday, Mon.=Monday, Tue.=Tuesday, Wed.=Wednesday, Thur.=Thursday."),
+        mcq("u5_ex2", "u5_s1", "اختر حرف الجر الصحيح قبل أيام الأسبوع — WB p.38 (5.5):",
+            "I don't come to school ____ Friday.",
+            listOf("in", "at", "on", "to"), "on",
+            "تسبق أيام الأسبوع دائماً حرف الجر on، بينما الساعات تسبقها at."),
+        miss("u5_ex3", "u5_s1", "أكمل الحرفين الناقصين (th) ليوم (الخميس) — WB p.40:",
+            "Complete the spelling of (الخميس):",
+            "_ _ u r s d a y", "الحرفان الناقصان: T, h",
+            listOf("Thursday", "Tuesday", "Sursday", "Fursday"), "Thursday",
+            "يوم الخميس هو Thursday ويبدأ بحرف كبير T ثم h."),
+        miss("u5_ex4", "u5_s1", "أكمل الحرف الصامت ليوم (الأربعاء) — PB p.30:",
+            "Complete the spelling of (الأربعاء):",
+            "W e _ n e s d a y", "الحرف الناقص الصامت: d",
+            listOf("Wednesday", "Wenesday", "Wednsday", "Wensday"), "Wednesday",
+            "تُكتب Wednesday بحرف d الصامت بعد We."),
+        phon("u5_ex5", "u5_s2", "احسب واختر الناتج الصحيح — WB p.36 (5.2):",
+            "forty + thirty = ____",
+            listOf("sixty", "seventy", "eighty", "fifty"), "seventy",
+            "40 + 30 = 70 (seventy)."),
+        miss("u5_ex6", "u5_s2", "أكمل الحروف الناقصة للساعة (o'clock) — PB p.31:",
+            "It's seven o'_ l _ c k.",
+            "o ' _ l _ c k", "الحرفان الناقصان: c, o",
+            listOf("o'clock", "o'klok", "oclock", "o'clok"), "o'clock",
+            "تُكتب الساعة o'clock بالفاصلة العليا والحرفين c و o."),
+        dlg("u5_ex7", "u5_s2", "أكمل محادثة السؤال عن الوقت — PB p.31:",
+            "Complete the time question:",
+            listOf("Ali" to "____", "Hassan" to "It's ten o'clock."),
+            listOf(
+                "What's the time, please?",
+                "How many books have you got?",
+                "Where is my pen?",
+                "Can you swim?"
+            ),
+            "What's the time, please?", "للسؤال عن الوقت بأدب نقول: What's the time, please?."),
+        mcq("u5_ex8", "u5_s3", "اختر صيغة الفعل الصحيحة مع (Ali) في المضارع البسيط — PB p.32 / WB p.41:",
+            "Ali ____ to school at seven o'clock.",
+            listOf("go", "goes", "going", "to go"), "goes",
+            "الفاعل Ali مفرد غائب، والفعل go ينتهي بـ o فيأخذ es."),
+        mcq("u5_ex9", "u5_s3", "قارن يوم علي وتوم — PB p.32 / WB p.41 (5.9):",
+            "Tom ____ home at four o'clock.",
+            listOf("come", "comes", "coming", "came to"), "comes",
+            "مع الغائب المفرد Tom نضيف s للفعل come ليصبح comes."),
+        phon("u5_ex10", "u5_s3", "ميّز صوت (th) المجهور مقابل المهموس — WB p.42 (5.10):",
+            "Which word starts with the unvoiced /θ/ sound (like 'thanks')?",
+            listOf("they", "father", "mother", "thirsty"), "thirsty",
+            "thanks, thing, thirsty, Thursday, three, teeth تُنطق ث، بينما father و mother و they تُنطق ذ."),
+        miss("u5_ex11", "u5_s3", "أكمل صوت (ee/ea) لكلمة (أسنان) — WB p.42:",
+            "I brush my (أسنان):",
+            "t _ _ t h", "الحرفان الناقصان: e, e",
+            listOf("teeth", "teath", "teth", "tooth"), "teeth",
+            "كلمة teeth (أسنان) تكتب بحرفي ee."),
+        mcq("u5_ex12", "u5_s4", "اختر الجمع الشاذ الصحيح لكلمة (woman) — WB p.39 (5.6):",
+            "One woman -> three ____",
+            listOf("womans", "womanes", "women", "mens"), "women",
+            "جمع woman هو women وجمع man هو men وجمع fish هو fish."),
+        mcq("u5_ex13", "u5_s4", "اختر الجمع المنتهى بـ (-es) لكلمة (box / glass / watch) — WB p.39 (5.6):",
+            "One bus -> four ____",
+            listOf("buss", "buses", "busies", "bus"), "buses",
+            "الأسماء المنتهية بـ s/sh/ch/x نجمعها بإضافة es: buses, boxes, glasses, watches."),
+        phon("u5_ex14", "u5_s4", "أي كلمة لها صوت /iː/ الطويل مثل (cheese)؟ — WB p.44 (5.12):",
+            "Which word has the long /iː/ sound like 'cheese'?",
+            listOf("bread", "head", "breakfast", "clean"), "clean",
+            "cheese, green, teeth, read, clean طويلة /iː/، بينما bread, breakfast, head قصيرة /e/."),
+        phon("u5_ex15", "u5_s4", "رتب الجملة من كتاب النشاط WB p.44 (5.12):",
+            "Order: books / school / Anne / reads / After",
+            listOf(
+                "After school Anne reads books.",
+                "Anne after school books reads.",
+                "Reads Anne books after school.",
+                "After reads books school Anne."
+            ),
+            "After school Anne reads books.", "نبدأ بالظرف الزمني (After school) ثم الفاعل (Anne) ثم الفعل والمفعول."),
+        dlg("u5_ex16", "u5_s4", "أكمل حوار ما بعد المدرسة — PB p.33:",
+            "Complete Tom's answer:",
+            listOf("Ali" to "What do you do after school?", "Tom" to "____"),
+            listOf(
+                "I read books and do my homework.",
+                "Yes, it is on the desk.",
+                "No, I haven't got a radio.",
+                "It's Tuesday morning."
+            ),
+            "I read books and do my homework.",
+            "السؤال What do you do after school? يُجاب بالفعل المضارع لأنشطة المساء.")
+    )
+
+    val unit6: List<YemeniExercise> = listOf(
+        mcq("u6_ex1", "u6_s1", "اختر التركيب الصحيح للمضارع المستمر (الجمع) — PB p.36 / WB p.47:",
+            "The boys ____ football now.",
+            listOf("is playing", "are playing", "am playing", "plays"), "are playing",
+            "الفاعل الجمع (The boys) يأخذ are + فعل ينتهي بـ ing."),
+        dlg("u6_ex2", "u6_s1", "أكمل محادثة البيت بالمضارع المستمر — PB p.36:",
+            "Complete Anne's answer:",
+            listOf("Tom" to "What is Mrs White doing?", "Anne" to "____"),
+            listOf(
+                "She is drinking coffee.",
+                "She gets up every morning.",
+                "They are brown shoes.",
+                "Yes, please!"
+            ),
+            "She is drinking coffee.", "السؤال بالمضارع المستمر (is ... doing?) يُجاب بالمضارع المستمر."),
+        mcq("u6_ex3", "u6_s2", "اختر حرف الجر الصحيح مع المكان (park vs beach/home) — WB p.49 (6.4):",
+            "Hassan is running ____ the park.",
+            listOf("at", "in", "on", "under"), "in",
+            "نقول in the park، بينما نقول at the beach و at home و at school و at the supermarket."),
+        miss("u6_ex4", "u6_s2", "أكمل الحرفين الناقصين لكلمة (شاطئ) — PB p.37:",
+            "Ali is playing at the:",
+            "b _ _ c h", "الحرفان الناقصان: e, a",
+            listOf("beach", "beech", "bech", "bach"), "beach",
+            "كلمة beach (شاطئ) تكتب بـ ea ثم ch."),
+        phon("u6_ex5", "u6_s2", "رتب جملة المضارع المستمر من كتاب النشاط — WB p.49 (6.4):",
+            "Order: doing / Anne / homework / is / her",
+            listOf(
+                "Anne is doing her homework.",
+                "Homework Anne doing is her.",
+                "Is Anne homework her doing.",
+                "Her Anne is doing homework."
+            ),
+            "Anne is doing her homework.", "الفاعل (Anne) + (is doing) + (her homework)."),
+        mcq("u6_ex6", "u6_s3", "اختر الصيغة الصحيحة بعد الفعل (want) — PB p.40:",
+            "Do you want ____ football with us?",
+            listOf("play", "playing", "to play", "plays"), "to play",
+            "الفعل want يتبعه (to + المصدر): want to play."),
+        mcq("u6_ex7", "u6_s3", "اختر الصيغة الصحيحة بعد (likes) للتعبير عن الهواية — WB p.53 (6.10):",
+            "Salwa likes ____ TV.",
+            listOf("watch", "to watching", "watching", "watches"), "watching",
+            "بعد like / doesn't like نستخدم اسم الفعل المنتهي بـ (ing): likes watching TV."),
+        phon("u6_ex8", "u6_s3", "صنّف الكلمات في مجموعات المعنى — WB p.53 (6.11):",
+            "Which group lists only Pastimes?",
+            listOf(
+                "swimming, reading, shopping",
+                "dress, trousers, shirt",
+                "coffee, milk, tea",
+                "green, blue, white"
+            ),
+            "swimming, reading, shopping",
+            "التصنيف الأربعة في WB p.53: Colours و Food و Drink و Pastimes."),
+        miss("u6_ex9", "u6_s3", "أكمل الحرفين الناقصين لكلمة (قميص) من تمرين s/sh — WB p.52 (6.7):",
+            "Complete the missing letters for (قميص):",
+            "_ _ i r t", "الحرفان الناقصان: s, h",
+            listOf("shirt", "skirt", "sirt", "chirt"), "shirt",
+            "كلمة shirt تبدأ بصوت sh (ش) عكس skirt (تنورة) التي تبدأ بـ sk."),
+        miss("u6_ex10", "u6_s3", "أكمل الحروف الناقصة لكلمة (بنطال) — WB p.51 / p.57:",
+            "Complete the spelling for (بنطال):",
+            "t r _ _ s e r s", "الحرفان الناقصان: o, u",
+            listOf("trousers", "trausers", "trowsers", "trusers"), "trousers",
+            "تُكتب trousers بحرفي ou بعد tr."),
+        dlg("u6_ex11", "u6_s3", "أكمل محادثة الدعوة والرفض بأدب — PB p.40 / WB p.53:",
+            "Complete the polite refusal:",
+            listOf("Fuad" to "Do you want to watch TV, Ali?", "Ali" to "____"),
+            listOf(
+                "No, thanks. I want to play football.",
+                "He is in the park.",
+                "I am wearing a jacket.",
+                "It's on the desk."
+            ),
+            "No, thanks. I want to play football.", "للرفض بأدب نقول No, thanks ثم نذكر ما نريد فعله."),
+        mcq("u6_ex12", "u6_s4", "اكتب صيغة (-ing) الصحيحة للفعل (sit) — WB p.54 (6.14):",
+            "Look! Tom is ____ on the chair.",
+            listOf("siting", "sitting", "siteing", "sit"), "sitting",
+            "نضاعف حرف t لأن قبله حرف علة قصير واحداً: sitting (مثل swimming / running / shopping)."),
+        mcq("u6_ex13", "u6_s4", "اكتب صيغة (-ing) عند انتهاء الفعل بـ (e) الصامتة — WB p.54 (6.14):",
+            "What is Hassan doing? He is ____ a bike.",
+            listOf("rideing", "riding", "ridding", "rides"), "riding",
+            "نحذف حرف e الصامت قبل إضافة ing: ride -> riding, have -> having, come -> coming, take -> taking."),
+        mcq("u6_ex14", "u6_s4", "اختر الترقيم الصحيح — WB p.56 (6.15):",
+            "Which sentence has correct punctuation?",
+            listOf(
+                "has ali got a bike.",
+                "Has Ali got a bike?",
+                "Has ali got a bike!",
+                "Has Ali got a bike."
+            ),
+            "Has Ali got a bike?",
+            "بداية الجملة Capital، اسم Ali يبدأ بـ Capital، والسؤال ينتهي بـ (؟)."),
+        mcq("u6_ex15", "u6_s4", "اختر الترقيم الصحيح للجملة المتضمنة قائمة — WB p.56 (6.15):",
+            "Which punctuation is right?",
+            listOf(
+                "Fatma wants some rice, some bread and some cheese.",
+                "fatma wants some rice some bread and some cheese",
+                "Fatma wants some rice. some bread, and some cheese?",
+                "Fatma Wants some rice and bread"
+            ),
+            "Fatma wants some rice, some bread and some cheese.",
+            "نضع فاصلة (,) بين العناصر، وقبل العنصر الأخير نضع and ونختم بنقطة.")
+    )
+
+    val unit7: List<YemeniExercise> = listOf(
+        mcq("u7_ex1", "u7_s1", "اختر الفعل الصحيح لوصف الجمع في الغرفة — PB p.47:",
+            "There ____ three armchairs in the living room.",
+            listOf("is", "are", "am", "has"), "are",
+            "الاسم three armchairs جمع، فنستخدم There are."),
+        mcq("u7_ex2", "u7_s1", "اختر الصيغة الصحيحة لوصف المفرد — PB p.47:",
+            "Is there a stereo in Jack's room? Yes, ____.",
+            listOf("there are", "there is", "it are", "they is"), "there is",
+            "السؤال بـ Is there...? عن المفرد يُجاب بـ Yes, there is."),
+        phon("u7_ex3", "u7_s1", "رتّب جملة وصف غرفة جاك — WB p.61 (7.6):",
+            "Order: lamp / sofa / The / is / the / behind",
+            listOf(
+                "The lamp is behind the sofa.",
+                "Behind the lamp is sofa the.",
+                "The sofa is lamp behind the.",
+                "Is the lamp the behind sofa."
+            ),
+            "The lamp is behind the sofa.", "الفاعل (The lamp) + فعل الكون (is) + ظرف المكان (behind the sofa)."),
+        miss("u7_ex4", "u7_s1", "أكمل الحرفين الناقصين لكلمة (وسادة) — WB p.64 (7.9):",
+            "Complete the missing letters for (وسادة):",
+            "c u _ _ i o n", "الحرفان الناقصان: s, h",
+            listOf("cushion", "cuchion", "cusion", "cushin"), "cushion",
+            "كلمة cushion تحوي صوت sh."),
+        mcq("u7_ex5", "u7_s2", "اختر الكتابة الصحيحة للعدد الترتيبي (5th) — PB p.45 / WB p.58:",
+            "Which is the correct spelling of 5th?",
+            listOf("fiveth", "fith", "fifth", "fifty"), "fifth",
+            "العدد الترتيبي الخامس يُكتب fifth وليس fiveth."),
+        mcq("u7_ex6", "u7_s2", "أكمل لغز الشقق في العمارة السكنية — WB p.58 (7.1–7.2):",
+            "Fatma lives on the 1st floor, Amna on the 2nd, Najeeb on the ____ floor (3rd).",
+            listOf("second", "third", "fourth", "first"), "third",
+            "الأول first، الثاني second، الثالث third، الرابع fourth."),
+        mcq("u7_ex7", "u7_s2", "أكمل ترتيب أيام الأسبوع بالأعداد الترتيبية — WB p.65 (7.10):",
+            "Saturday is the first day of the week. Friday is the ____ day.",
+            listOf("fifth", "sixth", "seventh", "second"), "seventh",
+            "الأسبوع يبدأ بالسبت (first) والجمعة هو اليوم السابع (seventh)."),
+        mcq("u7_ex8", "u7_s3", "أين هم؟ أسئلة عائلة سلوى — PB p.46 / WB p.59 (7.3):",
+            "Salwa is doing her homework and Ali is reading a book in the ____.",
+            listOf("bakery", "living room", "mosque", "post office"), "living room",
+            "غرف المنزل: living room, bedroom, kitchen, bathroom, hall."),
+        miss("u7_ex9", "u7_s3", "أكمل الحرفين الناقصين لكلمة (مطبخ) من تمرين WB p.64 (7.9):",
+            "Complete the missing letters (ch/sh) for (مطبخ):",
+            "k i t _ _ e n", "الحرفان الناقصان: c, h",
+            listOf("kitchen", "kishen", "kiten", "kitchin"), "kitchen",
+            "تُكتب kitchen بحرفي ch في الوسط."),
+        dlg("u7_ex10", "u7_s3", "أكمل مكالمة الهاتف — PB p.49 / WB p.66:",
+            "Complete the phone conversation:",
+            listOf("Sameera" to "Hello, 54321?", "Tim" to "____"),
+            listOf(
+                "Hello, can I speak to Fatma, please?",
+                "There is a carpet on the floor.",
+                "Two cartons of milk.",
+                "Goodbye tomorrow."
+            ),
+            "Hello, can I speak to Fatma, please?",
+            "عند الرد على الهاتف نطلب التحدث للشخص بعبارة Can I speak to..., please?."),
+        mcq("u7_ex11", "u7_s4", "اختر حرف المكان الصحيح للوصف (أمام المسجد) — PB p.50 / WB p.60:",
+            "The car is ____ the mosque.",
+            listOf("behind", "in front of", "under", "on"), "in front of",
+            "in front of = أمام، بينما behind = خلف، و next to = بجانب."),
+        miss("u7_ex12", "u7_s4", "أكمل الحروف الناقصة لكلمة (شارع) من تمرين WB p.68 (7.12):",
+            "Complete (str-) in (شارع):",
+            "_ _ _ e e t", "الأحرف الناقصة: s, t, r",
+            listOf("street", "steet", "sreet", "streat"), "street",
+            "تبدأ كلمة street بالأحرف الثلاثة str مثل stairs و stereo."),
+        phon("u7_ex13", "u7_s4", "رتّب السؤال من كتاب النشاط — WB p.70 (7.14):",
+            "Order: flat / Is / on / floor / Fatma's / sixth / the / ?",
+            listOf(
+                "Is Fatma's flat on the sixth floor?",
+                "Fatma's flat is on the sixth floor?",
+                "On the sixth floor is Fatma's flat?",
+                "Is on the sixth floor Fatma's flat?"
+            ),
+            "Is Fatma's flat on the sixth floor?",
+            "في السؤال يسبق فعل الكون (Is) الفاعل (Fatma's flat)."),
+        phon("u7_ex14", "u7_s4", "صنّف الأثاث (F) مقابل المباني (B) — WB p.71 (7.15):",
+            "Which group contains ONLY town Buildings?",
+            listOf(
+                "bakery, mosque, hospital, bookshop",
+                "armchair, sofa, lamp, mosque",
+                "kitchen, cushion, bank, carpet",
+                "curtains, shelf, restaurant, flat"
+            ),
+            "bakery, mosque, hospital, bookshop",
+            "bakery و mosque و hospital و bookshop كلها مبانٍ في المدينة (B)."),
+        phon("u7_ex15", "u7_s4", "اختر الكلمة المختلفة في صوت (oo/ou/ow) — WB p.71 (7.15):",
+            "Which word has the /aʊ/ sound like 'house' and 'town'?",
+            listOf("bookshop", "blouse", "bedroom", "school"), "blouse",
+            "house, blouse, town, down, brown جميعها تنطق بصوت /aʊ/."),
+        dlg("u7_ex16", "u7_s4", "أكمل محادثة السؤال عن المكان في الشارع — PB p.51 / WB p.72:",
+            "Complete Saleh's helpful answer:",
+            listOf("Tim" to "Excuse me, where can I buy fresh bread?", "Saleh" to "____"),
+            listOf(
+                "At the bakery next to the bank.",
+                "He is watching television.",
+                "Yes, there are two lamps.",
+                "I went yesterday."
+            ),
+            "At the bakery next to the bank.", "نشتري الخبز من المخبز (bakery) ونحدد مكانه بـ next to.")
+    )
+
+    val unit8: List<YemeniExercise> = listOf(
+        mcq("u8_ex1", "u8_s1", "حوّل الفعل المنتظم (visit) إلى الماضي — PB p.53:",
+            "Yesterday evening, Ali ____ his uncle.",
+            listOf("visit", "visits", "visited", "visiting"), "visited",
+            "الفعل المنتظم في الماضي نضيف له -ed: visited."),
+        mcq("u8_ex2", "u8_s1", "اختر الماضي الصحيح للفعل (hop) — WB p.76 (8.8):",
+            "Last Monday, the rabbit ____ in the garden.",
+            listOf("hoped", "hopped", "hops", "hopping"), "hopped",
+            "الفعل hop نضاعف الحرف الأخير p قبل إضافة ed: hopped، بينما phone -> phoned."),
+        dlg("u8_ex3", "u8_s1", "أكمل سؤال وإجابة الماضي (Did you...?) — WB p.74 (8.2):",
+            "Complete Ali's answer:",
+            listOf("Hassan" to "Did you help your mother yesterday?", "Ali" to "____"),
+            listOf("Yes, I did.", "Yes, I am.", "No, he doesn't.", "Let's go!"),
+            "Yes, I did.", "السؤال بـ Did you...? يُجاب بـ Yes, I did أو No, I didn't."),
+        miss("u8_ex4", "u8_s1", "أكمل الحروف الناقصة لكلمة (أمس) — PB p.53:",
+            "Complete the missing letters for (أمس):",
+            "y _ s t _ r d a y", "الحرفان الناقصان: e, e",
+            listOf("yesterday", "yastarday", "yestirday", "yesday"), "yesterday",
+            "كلمة yesterday تُكتب بحرف e بعد y وبعد t."),
+        mcq("u8_ex5", "u8_s2", "حوّل الفعل الشاذ (buy) إلى الزمن الماضي — جدول WB p.76 (8.8):",
+            "Yesterday, Fatma ____ a nice scarf.",
+            listOf("buyed", "buys", "bought", "buying"), "bought",
+            "الفعل buy ماضيه شاذ وهو bought."),
+        mcq("u8_ex6", "u8_s2", "اختر الماضي الشاذ الصحيح للفعل (drive / hear / run) — WB p.76 (8.8):",
+            "Last Friday, my father ____ his car to the farm.",
+            listOf("drived", "drove", "drives", "driving"), "drove",
+            "الماضي الشاذ: drive->drove, hear->heard, run->ran, see->saw, come->came, have->had."),
+        mcq("u8_ex7", "u8_s2", "اختر فعل الكون الماضي الصحيح مع (you) — PB p.56 / WB p.77:",
+            "Where ____ you last Friday?",
+            listOf("was", "were", "is", "are"), "were",
+            "الضمير you (وكذلك we / they) يأخذ دائماً were في الماضي."),
+        mcq("u8_ex8", "u8_s2", "صحّح الفعل بعد أداة السؤال الماضية (Did) — PB p.56:",
+            "Did Ali ____ his grandfather yesterday?",
+            listOf("visited", "visits", "visit", "visiting"), "visit",
+            "انتبه للفخ! مع Did / didn't يعود الفعل لمصدره المجرد (visit)."),
+        mcq("u8_ex9", "u8_s3", "اختر صيغة الاقتراح الصحيحة — PB p.58 / WB p.79:",
+            "____ go to the beach!",
+            listOf("Does", "Let's", "Were", "Has"), "Let's",
+            "نستخدم Let's + الفعل المجرد للاقتراح."),
+        miss("u8_ex10", "u8_s3", "أكمل الحروف الناقصة لكلمة (شطيرة) — PB p.57 / WB p.78:",
+            "Complete the missing letters for (شطيرة):",
+            "s _ n d w _ c h", "الحرفان الناقصان: a, i",
+            listOf("sandwich", "sendwich", "sandwetch", "sanwich"), "sandwich",
+            "تُكتب sandwich بالحرف d قبل w وبـ i قبل ch."),
+        miss("u8_ex11", "u8_s3", "أكمل الحروف الناقصة لكلمة (جائع) — PB p.57:",
+            "I'm ____! Let's eat a burger.",
+            "h _ n g _ y", "الحرفان الناقصان: u, r",
+            listOf("hungry", "hangry", "hungrey", "hongry"), "hungry",
+            "تُكتب hungry (جائع) بحرف u ثم r."),
+        dlg("u8_ex12", "u8_s3", "أكمل محادثة المطعم — PB p.57 / WB p.78:",
+            "Complete the customer's order:",
+            listOf(
+                "Waiter" to "Good afternoon. What do you want?",
+                "Hassan" to "____",
+                "Waiter" to "Here you are. Anything else?"
+            ),
+            listOf(
+                "A chicken sandwich and an orange juice, please.",
+                "Yesterday I went to the farm.",
+                "I am wearing brown shoes.",
+                "Where were you last Monday?"
+            ),
+            "A chicken sandwich and an orange juice, please.",
+            "في المطعم نطلب الوجبة والمشروب مع كلمة please."),
+        dlg("u8_ex13", "u8_s3", "أكمل الرد على الاقتراح بالاعتذار — PB p.58:",
+            "Complete the polite refusal of a suggestion:",
+            listOf("Tom" to "Let's play football in the park!", "Bill" to "____"),
+            listOf(
+                "Sorry, it's terrible weather!",
+                "I visited my friend yesterday.",
+                "Yes, there are two cushions.",
+                "She is from England."
+            ),
+            "Sorry, it's terrible weather!", "عند الاعتذار عن اقتراح Let's نبدأ بـ Sorry ثم نوضح السبب."),
+        mcq("u8_ex14", "u8_s4", "اختر التصريف الماضي الصحيح في أغنية الطريق للمدرسة — PB p.59:",
+            "All on my way to school, I ____ a bird singing.",
+            listOf("heared", "heard", "hearing", "hears"), "heard",
+            "ماضي الفعل hear هو heard (سمع)."),
+        phon("u8_ex15", "u8_s4", "أجب عن قصة توم وآن وبيل — WB p.77 (8.10):",
+            "In the story 'Tom, Anne and Bill', what did Anne have?",
+            listOf("Anne had a 7-up.", "Anne had a burger.", "Anne bought a bus.", "Anne went to Egypt."),
+            "Anne had a 7-up.", "في قصة نهاية الكتاب تناولت آن مشروب 7-up وركب بيل دراجة توم."),
+        dlg("u8_ex16", "u8_s4", "أكمل الحوار عن عطلة أمس — PB p.56:",
+            "Complete Bill's past-tense answer:",
+            listOf("Tom" to "What did you do yesterday?", "Bill" to "____"),
+            listOf(
+                "I visited my friend and played football.",
+                "I am going to the park tomorrow.",
+                "Yes, there is a sofa.",
+                "Let's go to the bakery!"
+            ),
+            "I visited my friend and played football.",
+            "السؤال What did you do...? يُجاب بأفعال في الزمن الماضي (visited / played).")
+    )
+}

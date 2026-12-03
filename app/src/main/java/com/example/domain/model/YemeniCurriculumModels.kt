@@ -87,7 +87,8 @@ data class YemeniPageGuide(
     val pageTitleEnglish: String,
     val tutorExplanationArabic: String,
     val spokenExamples: List<String>,
-    val keyWords: List<Pair<String, String>>
+    val keyWords: List<Pair<String, String>>,
+    val lessonId: String? = null
 )
 
 object YemeniExerciseEvaluator {

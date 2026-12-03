@@ -291,6 +291,89 @@ fun DuolingoLessonSessionScreen(
 
                     // Question Type Renderer
                     when (currentExercise.type) {
+                        DuolingoQuestionType.CONCEPT_CARD -> {
+                            item {
+                                Surface(
+                                    color = CosmicSurfaceHigh,
+                                    shape = RoundedCornerShape(16.dp),
+                                    border = BorderStroke(1.5.dp, MagnifierGold.copy(alpha = 0.65f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Text(
+                                            text = "📖 القاعدة الأساسية وأمثلة الدرس:",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MagnifierGold,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        if (currentExercise.explanationArabic.isNotBlank()) {
+                                            Text(
+                                                text = currentExercise.explanationArabic,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = Color.White
+                                            )
+                                        }
+                                        currentExercise.examples.forEach { (en, ar) ->
+                                            Surface(
+                                                color = CosmicSurface,
+                                                shape = RoundedCornerShape(12.dp),
+                                                border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.4f)),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = en,
+                                                            style = MaterialTheme.typography.bodyLarge,
+                                                            fontFamily = PlusJakartaFontFamily,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = NeonAqua
+                                                        )
+                                                        Text(
+                                                            text = ar,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = Color.White.copy(alpha = 0.85f)
+                                                        )
+                                                    }
+                                                    IconButton(
+                                                        onClick = { voiceCoach.speakEnglish(en) },
+                                                        modifier = Modifier.minimumInteractiveComponentSize()
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                                            contentDescription = "استماع للمثال",
+                                                            tint = NeonAqua
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if (currentExercise.tipArabic.isNotBlank()) {
+                                            Surface(
+                                                color = ElectricBlue.copy(alpha = 0.2f),
+                                                shape = RoundedCornerShape(10.dp),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text(
+                                                    text = "💡 نصيحة كونان: ${currentExercise.tipArabic}",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MagnifierGold,
+                                                    modifier = Modifier.padding(10.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         DuolingoQuestionType.TRANSLATE_SELECT -> {
                             items(currentExercise.options.size) { idx ->
                                 val opt = currentExercise.options[idx]
@@ -398,13 +481,42 @@ fun DuolingoLessonSessionScreen(
 
                         DuolingoQuestionType.FILL_BLANK -> {
                             item {
-                                OutlinedTextField(
-                                    value = typedAnswer,
-                                    onValueChange = { typedAnswer = it },
-                                    label = { Text("اكتب الإجابة بالإنجليزية…") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    OutlinedTextField(
+                                        value = typedAnswer,
+                                        onValueChange = { if (evaluationState is EvaluationState.Idle) typedAnswer = it },
+                                        label = { Text("اكتب الكلمة بالإنجليزية أو اختر من الأسفل…") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    if (currentExercise.options.isNotEmpty()) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            currentExercise.options.forEach { opt ->
+                                                val active = typedAnswer.trim().equals(opt, ignoreCase = true)
+                                                Surface(
+                                                    onClick = {
+                                                        if (evaluationState is EvaluationState.Idle) typedAnswer = opt
+                                                    },
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    color = if (active) ElectricBlue.copy(alpha = 0.35f) else CosmicSurfaceHigh,
+                                                    border = BorderStroke(1.dp, if (active) NeonAqua else CosmicBorder),
+                                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                                ) {
+                                                    Text(
+                                                        text = opt,
+                                                        fontFamily = PlusJakartaFontFamily,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = Color.White,
+                                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -475,9 +587,18 @@ fun DuolingoLessonSessionScreen(
 
                         Button(
                             onClick = {
+                                if (currentExercise.type == DuolingoQuestionType.CONCEPT_CARD) {
+                                    if (currentIndex + 1 < session.exercises.size) {
+                                        currentIndex++
+                                    } else {
+                                        isFinished = true
+                                    }
+                                    return@Button
+                                }
                                 when (evaluationState) {
                                     is EvaluationState.Idle -> {
                                         val isCorrect = when (currentExercise.type) {
+                                            DuolingoQuestionType.CONCEPT_CARD -> true
                                             DuolingoQuestionType.TRANSLATE_SELECT -> selectedOption == currentExercise.correctAnswer
                                             DuolingoQuestionType.ASSEMBLE_SENTENCE -> assembledWords.joinToString(" ").equals(currentExercise.correctAnswer, ignoreCase = true)
                                             DuolingoQuestionType.FILL_BLANK -> typedAnswer.trim().equals(currentExercise.correctAnswer, ignoreCase = true)
@@ -504,6 +625,7 @@ fun DuolingoLessonSessionScreen(
                                 }
                             },
                             enabled = when (currentExercise.type) {
+                                DuolingoQuestionType.CONCEPT_CARD -> true
                                 DuolingoQuestionType.TRANSLATE_SELECT -> selectedOption != null
                                 DuolingoQuestionType.ASSEMBLE_SENTENCE -> assembledWords.isNotEmpty()
                                 DuolingoQuestionType.FILL_BLANK -> typedAnswer.isNotBlank()
@@ -520,7 +642,11 @@ fun DuolingoLessonSessionScreen(
                                 }
                             )
                         ) {
-                            val btnLabel = if (evaluationState is EvaluationState.Idle) "تحقق" else "متابعة"
+                            val btnLabel = when {
+                                currentExercise.type == DuolingoQuestionType.CONCEPT_CARD -> "فهمت القاعدة — ابدأ التحدي التفاعلي"
+                                evaluationState is EvaluationState.Idle -> "تحقق"
+                                else -> "متابعة"
+                            }
                             Text(
                                 text = btnLabel,
                                 style = MaterialTheme.typography.titleMedium,

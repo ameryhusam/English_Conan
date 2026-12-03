@@ -19,35 +19,63 @@ object YemeniCurriculumCatalog {
         val unit = findUnitForPdfPage(bookType, pdfPageNumber)
         if (bookType == YemeniBookType.PUPIL_BOOK) {
             val safePage = pdfPageNumber.coerceIn(1, 65)
+            val isFrontMatter = safePage <= 3
             val note = YemeniPupilBookPageGuides.pages[safePage]
-            val unitExamples = unit.sections.firstOrNull()?.englishLines?.map { it.first }?.take(3)
-                ?: unit.vocabulary.take(3).map { it.exampleEnglish }
-            val unitWords = unit.vocabulary.take(4).map { it.english to it.arabic }
+            val resolvedUnitNum = if (isFrontMatter) 0 else unit.unitNumber
+            val unitExamples = if (isFrontMatter) {
+                emptyList()
+            } else {
+                unit.sections.firstOrNull()?.englishLines?.map { it.first }?.take(3)
+                    ?: unit.vocabulary.take(3).map { it.exampleEnglish }
+            }
+            val unitWords = if (isFrontMatter) {
+                emptyList()
+            } else {
+                unit.vocabulary.take(4).map { it.english to it.arabic }
+            }
+            val titleEn = if (isFrontMatter) {
+                "Pupil's Book • Contents & Cover • PDF Page $safePage"
+            } else {
+                "Pupil's Book • Unit $resolvedUnitNum • PDF Page $safePage"
+            }
             return YemeniPageGuide(
                 bookType = bookType,
                 pdfPageNumber = safePage,
-                unitNumber = unit.unitNumber,
+                unitNumber = resolvedUnitNum,
                 pageTitleArabic = note?.titleArabic ?: unit.titleArabic,
-                pageTitleEnglish = "Pupil's Book • Unit ${unit.unitNumber} • PDF Page $safePage",
+                pageTitleEnglish = titleEn,
                 tutorExplanationArabic = note?.explanationArabic
                     ?: "${unit.tutorIntroArabic}\n\nالقاعدة الأهم هنا: ${unit.grammarRulesArabic.firstOrNull().orEmpty()}",
                 spokenExamples = note?.spokenExamples?.takeIf { it.isNotEmpty() } ?: unitExamples,
-                keyWords = note?.keyWords?.takeIf { it.isNotEmpty() } ?: unitWords
+                keyWords = note?.keyWords?.takeIf { it.isNotEmpty() } ?: unitWords,
+                lessonId = if (isFrontMatter) null else note?.lessonId ?: unit.sections.firstOrNull()?.id
             )
         } else {
             val safePage = pdfPageNumber.coerceIn(1, 98)
+            val isFrontMatter = safePage <= 2
             val note = YemeniWorkbookPageGuides.noteForPage(safePage, unit)
-            val unitExamples = unit.workbookExercises.take(2).map { it.questionEnglish }
-            val unitWords = unit.vocabulary.take(4).map { it.english to it.arabic }
+            val resolvedUnitNum = when {
+                isFrontMatter -> 0
+                safePage >= 86 -> 8
+                else -> unit.unitNumber
+            }
+            val unitExamples = if (isFrontMatter) emptyList() else unit.workbookExercises.take(2).map { it.questionEnglish }
+            val unitWords = if (isFrontMatter) emptyList() else unit.vocabulary.take(4).map { it.english to it.arabic }
+            val titleEn = when {
+                isFrontMatter -> "Workbook • Cover & Handwriting Guide • PDF Page $safePage"
+                safePage >= 86 -> "Workbook • Alphabetical Word List • PDF Page $safePage"
+                else -> "Workbook • Unit $resolvedUnitNum • PDF Page $safePage"
+            }
             return YemeniPageGuide(
                 bookType = bookType,
                 pdfPageNumber = safePage,
-                unitNumber = if (safePage >= 86) 8 else unit.unitNumber,
+                unitNumber = resolvedUnitNum,
                 pageTitleArabic = note.titleArabic,
-                pageTitleEnglish = "Workbook • Unit ${if (safePage >= 86) 8 else unit.unitNumber} • PDF Page $safePage",
+                pageTitleEnglish = titleEn,
                 tutorExplanationArabic = note.explanationArabic,
                 spokenExamples = note.spokenExamples.takeIf { it.isNotEmpty() } ?: unitExamples,
-                keyWords = note.keyWords.takeIf { it.isNotEmpty() } ?: unitWords
+                keyWords = note.keyWords.takeIf { it.isNotEmpty() } ?: unitWords,
+                lessonId = if (isFrontMatter || safePage >= 86) null else note.lessonId ?: unit.sections.firstOrNull()?.id
             )
         }
     }
@@ -58,6 +86,13 @@ object YemeniCurriculumCatalog {
             pdfPageNumber >= start
         }
         return matching ?: units.first()
+    }
+
+    fun findSectionForPage(guide: YemeniPageGuide): com.example.domain.model.YemeniLessonSection? {
+        if (guide.unitNumber <= 0) return null
+        val unit = getUnit(guide.unitNumber)
+        return guide.lessonId?.let { id -> unit.sections.firstOrNull { it.id == id } }
+            ?: unit.sections.firstOrNull()
     }
 
     fun answerStudentQuestion(query: String, activeScreenRoute: String): String {

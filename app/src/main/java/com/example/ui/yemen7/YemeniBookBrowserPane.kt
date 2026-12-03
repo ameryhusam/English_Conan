@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,8 +33,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Quiz
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.AlertDialog
@@ -70,9 +72,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.curriculum.YemeniCurriculumCatalog
 import com.example.domain.model.YemeniBookType
+import com.example.domain.model.YemeniExercise
+import com.example.domain.model.YemeniLessonSection
+import com.example.domain.model.YemeniUnit
 import com.example.ui.theme.BowtieCrimson
 import com.example.ui.theme.ClueEmerald
+import com.example.ui.theme.ClueRed
 import com.example.ui.theme.CosmicBorder
 import com.example.ui.theme.CosmicSurface
 import com.example.ui.theme.CosmicSurfaceHigh
@@ -91,17 +98,41 @@ fun YemeniBookBrowserPane(
     onJumpToPage: (Int) -> Unit,
     onSpeakEnglish: (String) -> Unit,
     onPracticeEnglish: (String) -> Unit,
+    onSelectExerciseOption: (String, String) -> Unit,
+    onTypedMissingChange: (String, String) -> Unit,
+    onCheckExercise: (YemeniExercise) -> Unit,
+    onStartDuolingoLesson: (YemeniLessonSection, Int) -> Unit,
+    onOpenFullUnitExercises: () -> Unit,
+    onOpenUnitVocab: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var zoomed by remember { mutableStateOf(false) }
     var showTableOfContentsDialog by remember { mutableStateOf(false) }
 
-    // Vertical sub-tabs inside lesson view: 0 = Explanation, 1 = Quiz & Tenses, 2 = Vocab & Pronunciation
+    // 0 = Interactive Duolingo-style Lesson Explanation, 1 = Real Book/Workbook Exercises ("تمارين الدرس"), 2 = Lesson Vocab & Pronunciation
     var lessonSubTab by remember(state.currentPdfPage, state.selectedBookType) { mutableIntStateOf(0) }
+    // Interactive micro-lesson stepper inside Tab 0 (0 = Rule & Examples, 1 = Mini Concept Check, 2 = Quick Vocab Match)
+    var duoConceptStep by remember(state.currentPdfPage, state.selectedBookType) { mutableIntStateOf(0) }
+    var selectedMiniCheckOption by remember(state.currentPdfPage, state.selectedBookType) { mutableStateOf<String?>(null) }
 
-    // Quiz selection state with randomized options
-    var selectedQuizOption by remember(state.currentPdfPage, state.selectedBookType) { mutableStateOf<String?>(null) }
-    var quizAnsweredCorrectly by remember(state.currentPdfPage, state.selectedBookType) { mutableStateOf<Boolean?>(null) }
+    val guide = state.currentPageGuide
+    val matchedUnit: YemeniUnit? = remember(guide.unitNumber, state.units) {
+        if (guide.unitNumber in 1..8) state.units.firstOrNull { it.unitNumber == guide.unitNumber } else null
+    }
+    val matchedSection: YemeniLessonSection? = remember(guide, matchedUnit) {
+        if (matchedUnit == null) null
+        else YemeniCurriculumCatalog.findSectionForPage(guide) ?: matchedUnit.sections.firstOrNull()
+    }
+    val lessonExercises: List<YemeniExercise> = remember(matchedUnit, guide.lessonId) {
+        when {
+            matchedUnit == null -> emptyList()
+            guide.lessonId != null -> {
+                matchedUnit.workbookExercises.filter { it.lessonId == guide.lessonId }
+                    .ifEmpty { matchedUnit.workbookExercises.take(6) }
+            }
+            else -> matchedUnit.workbookExercises.take(6)
+        }
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -179,8 +210,13 @@ fun YemeniBookBrowserPane(
                             color = MagnifierGold,
                             fontWeight = FontWeight.Bold
                         )
+                        val subtitleLabel = if (guide.unitNumber in 1..8) {
+                            "الوحدة ${guide.unitNumber}"
+                        } else {
+                            "فهرس / غلاف الكتاب"
+                        }
                         Text(
-                            text = "الوحدة ${state.currentPageGuide.unitNumber}",
+                            text = subtitleLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = NeonAqua
                         )
@@ -198,7 +234,7 @@ fun YemeniBookBrowserPane(
                     }
                 }
 
-                // Quick Jump to Any Unit's Exact Page
+                // Quick Jump to Any Unit's Exact Content Page (Never TOC)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -226,6 +262,47 @@ fun YemeniBookBrowserPane(
                             onClick = { onJumpToPage(targetPage) },
                             label = { Text("وحدة ${u.unitNumber}") }
                         )
+                    }
+                }
+            }
+        }
+
+        // Front-Matter / Official TOC helper banner (e.g. if user explicitly browses to page 1..3)
+        if (guide.unitNumber == 0) {
+            val firstContentPage = if (state.selectedBookType == YemeniBookType.PUPIL_BOOK) 4 else 3
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = ElectricBlue.copy(alpha = 0.2f),
+                border = BorderStroke(1.dp, NeonAqua.copy(alpha = 0.7f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = guide.pageTitleArabic,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MagnifierGold,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "هذه الصفحة للتصفح فقط. ابدأ الدرس الأول من ص $firstContentPage أو اختر درساً من الفهرس.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = { onJumpToPage(firstContentPage) },
+                        colors = ButtonDefaults.buttonColors(containerColor = ClueEmerald),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("jump_to_unit1_lesson1_btn")
+                    ) {
+                        Text("الدرس 1")
                     }
                 }
             }
@@ -295,25 +372,8 @@ fun YemeniBookBrowserPane(
         }
 
         // =====================================================================
-        // DIRECTLY BELOW BOOK PAGE: Vertical Interactive Tabs & Lesson Study Card
+        // DIRECTLY BELOW BOOK PAGE: Duolingo Interactive Explanation + Real Lesson Exercises + Vocab
         // =====================================================================
-        val guide = state.currentPageGuide
-        val correctAns = guide.keyWords.firstOrNull()?.second ?: "فهم وتطبيق القواعد والمفردات"
-        
-        // Robust randomization for quiz options to ensure answers are challenging and not obvious
-        val randomizedQuizOptions = remember(guide.pdfPageNumber, state.selectedBookType) {
-            val distractorPool = listOf(
-                "الماضي البسيط مع الأفعال الشاذة",
-                "المضارع المستمر والتعبير عن اللحظة الحالية",
-                "استخدام has got للمفرد و have got للجمع",
-                "أدوات النكرة a و an وحروف الجر in/on/under",
-                "تكوين الأسئلة بـ Do / Does و How many",
-                "التعرف على الأبجدية والأرقام والتحيات"
-            )
-            val filteredDistractors = distractorPool.filter { it != correctAns }.shuffled().take(3)
-            (filteredDistractors + correctAns).shuffled()
-        }
-
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = CosmicSurfaceHigh),
@@ -326,7 +386,6 @@ fun YemeniBookBrowserPane(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Header with Conan Avatar & Title
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -367,7 +426,7 @@ fun YemeniBookBrowserPane(
                     }
                 }
 
-                // Vertical / Segmented Navigation Tabs inside the study card
+                // Sub-tabs directly below the book page
                 ScrollableTabRow(
                     selectedTabIndex = lessonSubTab,
                     containerColor = CosmicSurface,
@@ -376,59 +435,320 @@ fun YemeniBookBrowserPane(
                     Tab(
                         selected = lessonSubTab == 0,
                         onClick = { lessonSubTab = 0 },
-                        text = { Text("💡 1. شرح الأساسيات", fontWeight = FontWeight.Bold) },
+                        text = { Text("💡 1. شرح الدرس (دولينجو)", fontWeight = FontWeight.Bold) },
                         modifier = Modifier.testTag("lesson_tab_explanation")
                     )
                     Tab(
                         selected = lessonSubTab == 1,
                         onClick = { lessonSubTab = 1 },
-                        text = { Text("🧠 2. أسئلة وبناء الجمل والأزمنة", fontWeight = FontWeight.Bold) },
-                        modifier = Modifier.testTag("lesson_tab_quiz")
+                        text = {
+                            val countSuffix = if (lessonExercises.isNotEmpty()) " (${lessonExercises.size})" else ""
+                            Text("📝 2. تمارين الدرس$countSuffix", fontWeight = FontWeight.Bold)
+                        },
+                        modifier = Modifier.testTag("lesson_tab_exercises")
                     )
                     Tab(
                         selected = lessonSubTab == 2,
                         onClick = { lessonSubTab = 2 },
-                        text = { Text("🔊 3. المفردات والنطق والترجمة", fontWeight = FontWeight.Bold) },
+                        text = { Text("🔊 3. المفردات والنطق", fontWeight = FontWeight.Bold) },
                         modifier = Modifier.testTag("lesson_tab_vocab")
                     )
                 }
 
-                // Sub-tab Content
                 when (lessonSubTab) {
                     0 -> {
-                        // Explanation & Grammar Fundamentals
-                        Surface(
-                            color = CosmicSurface,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, CosmicBorder),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = "📖 شرح القواعد والأهداف التعليمية للدرس:",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = NeonAqua,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = guide.tutorExplanationArabic,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color.White
-                                )
-                                if (guide.spokenExamples.isNotEmpty()) {
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        text = "أمثلة نموذجية من الكتاب:",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MagnifierGold
-                                    )
-                                    guide.spokenExamples.forEach { ex ->
+                        // Duolingo-Style Step-by-Step Interactive Lesson Explanation inside the page
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (guide.unitNumber == 0) {
+                                Surface(
+                                    color = CosmicSurface,
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, CosmicBorder),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(
-                                            text = "• $ex",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontFamily = PlusJakartaFontFamily,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            text = guide.tutorExplanationArabic,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = Color.White
                                         )
+                                        Button(
+                                            onClick = {
+                                                onJumpToPage(if (state.selectedBookType == YemeniBookType.PUPIL_BOOK) 4 else 3)
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = ClueEmerald),
+                                            modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                                        ) {
+                                            Text("ابدأ الدرس الأول مباشرة")
+                                        }
+                                    }
+                                }
+                            } else {
+                                // Interactive 3-Step Duolingo Progress Pills
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    listOf(
+                                        0 to "1. القاعدة والأمثلة",
+                                        1 to "2. تحقق من فهمك",
+                                        2 to "3. إتقان المفردات"
+                                    ).forEach { (stepIdx, label) ->
+                                        FilterChip(
+                                            selected = duoConceptStep == stepIdx,
+                                            onClick = { duoConceptStep = stepIdx },
+                                            label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+
+                                when (duoConceptStep) {
+                                    0 -> {
+                                        // Step 1: Interactive Rule Card + Listen to Examples
+                                        Surface(
+                                            color = CosmicSurface,
+                                            shape = RoundedCornerShape(14.dp),
+                                            border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.5f)),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Text(
+                                                    text = "🎯 الفكرة الأساسية في هذه الصفحة:",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = NeonAqua,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    text = guide.tutorExplanationArabic,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = Color.White
+                                                )
+                                                if (matchedSection != null && matchedSection.conanTipArabic.isNotBlank()) {
+                                                    Surface(
+                                                        color = ElectricBlue.copy(alpha = 0.18f),
+                                                        shape = RoundedCornerShape(10.dp),
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        Text(
+                                                            text = "💡 نصيحة كونان: ${matchedSection.conanTipArabic}",
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MagnifierGold,
+                                                            modifier = Modifier.padding(10.dp)
+                                                        )
+                                                    }
+                                                }
+                                                guide.spokenExamples.forEach { ex ->
+                                                    Surface(
+                                                        color = CosmicSurfaceHigh,
+                                                        shape = RoundedCornerShape(10.dp),
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Text(
+                                                                text = ex,
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                fontFamily = PlusJakartaFontFamily,
+                                                                color = NeonAqua,
+                                                                modifier = Modifier.weight(1f)
+                                                            )
+                                                            IconButton(
+                                                                onClick = { onSpeakEnglish(ex) },
+                                                                modifier = Modifier.minimumInteractiveComponentSize()
+                                                            ) {
+                                                                Icon(
+                                                                    Icons.AutoMirrored.Filled.VolumeUp,
+                                                                    contentDescription = "استماع للمثال",
+                                                                    tint = NeonAqua
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                Button(
+                                                    onClick = { duoConceptStep = 1 },
+                                                    colors = ButtonDefaults.buttonColors(containerColor = ClueEmerald),
+                                                    modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                                                ) {
+                                                    Text("فهمت القاعدة ← اختبر فهمي الآن", fontWeight = FontWeight.Bold)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    1 -> {
+                                        // Step 2: Real Check Question from the Lesson's Workbook Drills
+                                        val quickCheckEx = lessonExercises.firstOrNull {
+                                            it.type == com.example.domain.model.YemeniExerciseType.GRAMMAR_MCQ ||
+                                                it.type == com.example.domain.model.YemeniExerciseType.VOCAB_OR_PHONICS ||
+                                                it.type == com.example.domain.model.YemeniExerciseType.COMPLETE_DIALOGUE
+                                        } ?: lessonExercises.firstOrNull()
+
+                                        Surface(
+                                            color = CosmicSurface,
+                                            shape = RoundedCornerShape(14.dp),
+                                            border = BorderStroke(1.dp, MagnifierGold.copy(alpha = 0.55f)),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                if (quickCheckEx == null) {
+                                                    Text(
+                                                        text = "أكمل دراسة الأمثلة ثم انتقل لتبويب «تمارين الدرس».",
+                                                        color = Color.White
+                                                    )
+                                                } else {
+                                                    Text(
+                                                        text = "⚡ تحقق سريع بنمط دولينجو (${quickCheckEx.promptArabic})",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = MagnifierGold,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                    if (quickCheckEx.dialogueLines.isNotEmpty()) {
+                                                        quickCheckEx.dialogueLines.forEach { (sp, line) ->
+                                                            Text(
+                                                                text = "$sp: $line",
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                fontFamily = PlusJakartaFontFamily,
+                                                                color = NeonAqua
+                                                            )
+                                                        }
+                                                    }
+                                                    Text(
+                                                        text = quickCheckEx.questionEnglish,
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        fontFamily = PlusJakartaFontFamily,
+                                                        color = Color.White,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                    val randomizedOpts = remember(quickCheckEx.id) {
+                                                        quickCheckEx.options.shuffled()
+                                                    }
+                                                    randomizedOpts.forEach { opt ->
+                                                        val picked = selectedMiniCheckOption == opt
+                                                        val isRight = opt == quickCheckEx.correctAnswer
+                                                        val col = when {
+                                                            selectedMiniCheckOption == null -> CosmicSurfaceHigh
+                                                            isRight -> ClueEmerald.copy(alpha = 0.35f)
+                                                            picked -> ClueRed.copy(alpha = 0.35f)
+                                                            else -> CosmicSurfaceHigh
+                                                        }
+                                                        Surface(
+                                                            onClick = {
+                                                                if (selectedMiniCheckOption == null) {
+                                                                    selectedMiniCheckOption = opt
+                                                                    if (isRight) onSpeakEnglish(opt)
+                                                                }
+                                                            },
+                                                            color = col,
+                                                            shape = RoundedCornerShape(10.dp),
+                                                            border = BorderStroke(
+                                                                1.dp,
+                                                                if (selectedMiniCheckOption != null && isRight) ClueEmerald else CosmicBorder
+                                                            ),
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .minimumInteractiveComponentSize()
+                                                        ) {
+                                                            Text(
+                                                                text = opt,
+                                                                fontFamily = PlusJakartaFontFamily,
+                                                                color = Color.White,
+                                                                modifier = Modifier.padding(12.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                    AnimatedVisibility(visible = selectedMiniCheckOption != null) {
+                                                        val ok = selectedMiniCheckOption == quickCheckEx.correctAnswer
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = if (ok) Icons.Filled.CheckCircle else Icons.Filled.HelpOutline,
+                                                                contentDescription = null,
+                                                                tint = if (ok) ClueEmerald else ClueRed
+                                                            )
+                                                            Text(
+                                                                text = if (ok) "ممتاز! ${quickCheckEx.explanationArabic}" else "الصواب: ${quickCheckEx.correctAnswer} — ${quickCheckEx.explanationArabic}",
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = if (ok) ClueEmerald else Color.White
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    OutlinedButton(
+                                                        onClick = { duoConceptStep = 2 },
+                                                        modifier = Modifier.weight(1f).minimumInteractiveComponentSize()
+                                                    ) {
+                                                        Text("الخطوة 3: المفردات")
+                                                    }
+                                                    Button(
+                                                        onClick = { lessonSubTab = 1 },
+                                                        colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
+                                                        modifier = Modifier.weight(1f).minimumInteractiveComponentSize()
+                                                    ) {
+                                                        Text("تمارين الدرس (${lessonExercises.size})")
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    else -> {
+                                        // Step 3: Interactive Vocabulary & Full Duolingo Mode Launcher
+                                        Surface(
+                                            color = CosmicSurface,
+                                            shape = RoundedCornerShape(14.dp),
+                                            border = BorderStroke(1.dp, NeonAqua.copy(alpha = 0.55f)),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                Text(
+                                                    text = "🔤 اضغط على أي كلمة لسماع نطقها وحفظ ترجمتها:",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = NeonAqua,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                FlowRow(
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    guide.keyWords.forEach { (en, ar) ->
+                                                        AssistChip(
+                                                            onClick = { onSpeakEnglish(en) },
+                                                            label = {
+                                                                Text(
+                                                                    text = "$en = $ar",
+                                                                    fontFamily = PlusJakartaFontFamily
+                                                                )
+                                                            },
+                                                            leadingIcon = {
+                                                                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, modifier = Modifier.size(14.dp), tint = NeonAqua)
+                                                            }
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (matchedSection != null) {
+                                    Button(
+                                        onClick = { onStartDuolingoLesson(matchedSection, matchedUnit?.unitNumber ?: 1) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = ClueEmerald),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("start_duolingo_from_book_btn")
+                                    ) {
+                                        Icon(Icons.Filled.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("فتح جلسة دولينجو التفاعلية الكاملة لهذا الدرس", fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -436,109 +756,84 @@ fun YemeniBookBrowserPane(
                     }
 
                     1 -> {
-                        // Interactive Quiz & Tenses Practice (Randomized, challenging options)
-                        Surface(
-                            color = CosmicSurface,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, MagnifierGold.copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        // Tab 2: "تمارين الدرس" — Real Book & Workbook Exercises for the Active Page/Lesson
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(Icons.Filled.Quiz, contentDescription = null, tint = MagnifierGold, modifier = Modifier.size(18.dp))
                                     Text(
-                                        text = "تحدي فهم الدرس وبناء الجمل:",
+                                        text = if (matchedSection != null) {
+                                            "تمارين ${matchedSection.titleArabic} (${lessonExercises.size})"
+                                        } else {
+                                            "تمارين الدرس من الكتاب والنشاط"
+                                        },
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MagnifierGold
                                     )
                                 }
+                            }
 
-                                Text(
-                                    text = "اختر الإجابة الأدق لقياس استيعابك لقواعد وأهداف صفحة ${guide.pdfPageNumber}:",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color.White
-                                )
-
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    randomizedQuizOptions.forEach { opt ->
-                                        val isSelected = selectedQuizOption == opt
-                                        val isCorrectOpt = opt == correctAns
-
-                                        val bg = when {
-                                            selectedQuizOption == null -> CosmicSurfaceHigh
-                                            isCorrectOpt -> ClueEmerald.copy(alpha = 0.35f)
-                                            isSelected -> Color(0xFFFF5252).copy(alpha = 0.35f)
-                                            else -> CosmicSurfaceHigh
-                                        }
-                                        val borderCol = when {
-                                            selectedQuizOption == null -> CosmicBorder
-                                            isCorrectOpt -> ClueEmerald
-                                            isSelected -> Color(0xFFFF5252)
-                                            else -> CosmicBorder
-                                        }
-
-                                        Surface(
-                                            color = bg,
-                                            shape = RoundedCornerShape(10.dp),
-                                            border = BorderStroke(1.dp, borderCol),
-                                            modifier = Modifier.fillMaxWidth()
+                            if (lessonExercises.isEmpty()) {
+                                Surface(
+                                    color = CosmicSurface,
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, CosmicBorder),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = "هذه صفحة فهرس أو ملخص كلمات لا ترتبط بتمرين منفرد. اختر وحدة أو درساً من الفهرس لحل التمارين الشاملة.",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = Color.White
+                                        )
+                                        OutlinedButton(
+                                            onClick = onOpenFullUnitExercises,
+                                            modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
                                         ) {
-                                            TextButton(
-                                                onClick = {
-                                                    if (selectedQuizOption == null) {
-                                                        selectedQuizOption = opt
-                                                        quizAnsweredCorrectly = (opt == correctAns)
-                                                    }
-                                                },
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .minimumInteractiveComponentSize()
-                                            ) {
-                                                Text(
-                                                    text = opt,
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    fontFamily = PlusJakartaFontFamily,
-                                                    color = Color.White,
-                                                    fontWeight = FontWeight.Medium
-                                                )
-                                            }
+                                            Text("عرض جميع تمارين الوحدة")
                                         }
                                     }
                                 }
-
-                                AnimatedVisibility(visible = selectedQuizOption != null) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        modifier = Modifier.padding(top = 4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (quizAnsweredCorrectly == true) Icons.Filled.CheckCircle else Icons.Filled.HelpOutline,
-                                            contentDescription = null,
-                                            tint = if (quizAnsweredCorrectly == true) ClueEmerald else Color(0xFFFF5252),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Text(
-                                            text = if (quizAnsweredCorrectly == true) "إجابة صحيحة! لقد أتقنت هدف الدرس (+15 XP)" else "إجابة خاطئة. راجع الشرح وحاول مرة أخرى!",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = if (quizAnsweredCorrectly == true) ClueEmerald else Color(0xFFFF5252),
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
+                            } else {
+                                lessonExercises.forEach { exercise ->
+                                    InteractiveExamExerciseCard(
+                                        exercise = exercise,
+                                        selectedOption = state.selectedAnswers[exercise.id],
+                                        typedMissingAnswer = state.typedMissingAnswers[exercise.id],
+                                        isChecked = exercise.id in state.checkedExerciseIds,
+                                        onSelectOption = { opt -> onSelectExerciseOption(exercise.id, opt) },
+                                        onTypedMissingChange = { typed -> onTypedMissingChange(exercise.id, typed) },
+                                        onCheck = { onCheckExercise(exercise) },
+                                        onSpeak = onSpeakEnglish
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = onOpenFullUnitExercises,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("open_all_unit_exercises_from_book_btn")
+                                ) {
+                                    Text("فتح بنك التمارين الكامل للوحدة (${matchedUnit?.workbookExercises?.size ?: lessonExercises.size} تمرين)")
                                 }
                             }
                         }
                     }
 
-                    2 -> {
-                        // Vocab, Pronunciation & Translation Activities
+                    else -> {
+                        // Tab 3: Vocab, Pronunciation & Lesson Dictionary Link
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                text = "🔤 مفردات وقاموس الدرس (حفظ وترجمة ونطق):",
+                                text = "🔤 مفردات هذه الصفحة (اضغط للاستماع):",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = NeonAqua,
                                 fontWeight = FontWeight.Bold
@@ -617,6 +912,17 @@ fun YemeniBookBrowserPane(
                                     }
                                 }
                             }
+                            if (matchedUnit != null) {
+                                OutlinedButton(
+                                    onClick = onOpenUnitVocab,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("open_unit_vocab_from_book_btn")
+                                ) {
+                                    Text("فتح قاموس ومفردات الوحدة كاملة (${matchedUnit.vocabulary.size} مفردة)")
+                                }
+                            }
                         }
                     }
                 }
@@ -625,7 +931,7 @@ fun YemeniBookBrowserPane(
     }
 
     // =====================================================================
-    // Table of Contents Quick Navigation Dialog ("فهرس محتويات الكتاب")
+    // Table of Contents Quick Navigation Dialog ("فهرس الكتاب والدروس")
     // =====================================================================
     if (showTableOfContentsDialog) {
         AlertDialog(
@@ -637,19 +943,38 @@ fun YemeniBookBrowserPane(
                 }
             },
             text = {
-                Column(
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(380.dp)
-                        .horizontalScroll(rememberScrollState()),
+                        .height(420.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "اختر الوحدة للانتقال السريع إلى صفحتها الأساسية:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    state.units.forEach { u ->
+                    if (state.selectedBookType == YemeniBookType.PUPIL_BOOK) {
+                        item(key = "toc_official_page") {
+                            Surface(
+                                color = ElectricBlue.copy(alpha = 0.16f),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, NeonAqua.copy(alpha = 0.5f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                TextButton(
+                                    onClick = {
+                                        onJumpToPage(3)
+                                        showTableOfContentsDialog = false
+                                    },
+                                    modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                                ) {
+                                    Text(
+                                        text = "📄 عرض صفحة الفهرس الأصلية في الكتاب (ص 3)",
+                                        color = NeonAqua,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    items(state.units, key = { it.unitNumber }) { u ->
                         val targetPage = if (state.selectedBookType == YemeniBookType.PUPIL_BOOK) {
                             u.pupilStartPdfPage
                         } else {
@@ -659,31 +984,50 @@ fun YemeniBookBrowserPane(
                             color = CosmicSurface,
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, CosmicBorder),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 2.dp)
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            TextButton(
-                                onClick = {
-                                    onJumpToPage(targetPage)
-                                    showTableOfContentsDialog = false
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 8.dp)
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "الوحدة ${u.unitNumber}: ${u.titleArabic}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                    Text(
-                                        text = "${u.titleEnglish} • ص ${u.pupilBookPageRange}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = NeonAqua
-                                    )
+                            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(
+                                    onClick = {
+                                        onJumpToPage(targetPage)
+                                        showTableOfContentsDialog = false
+                                    },
+                                    modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "الوحدة ${u.unitNumber}: ${u.titleArabic}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MagnifierGold
+                                        )
+                                        Text(
+                                            text = if (state.selectedBookType == YemeniBookType.PUPIL_BOOK) {
+                                                "${u.titleEnglish} • ${u.pupilBookPageRange} (PDF ص $targetPage)"
+                                            } else {
+                                                "${u.titleEnglish} • ${u.workbookPageRange} (PDF ص $targetPage)"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = NeonAqua
+                                        )
+                                    }
+                                }
+                                u.sections.forEachIndexed { idx, sec ->
+                                    val approxPage = findPdfPageForSection(state.selectedBookType, sec.id, targetPage + idx)
+                                    TextButton(
+                                        onClick = {
+                                            onJumpToPage(approxPage)
+                                            showTableOfContentsDialog = false
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = "• ${sec.titleArabic} (PDF ص $approxPage)",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = Color.White,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -697,4 +1041,18 @@ fun YemeniBookBrowserPane(
             }
         )
     }
+}
+
+private fun findPdfPageForSection(
+    bookType: YemeniBookType,
+    sectionId: String,
+    fallbackPage: Int
+): Int {
+    val maxPage = if (bookType == YemeniBookType.PUPIL_BOOK) 65 else 85
+    val startSearch = if (bookType == YemeniBookType.PUPIL_BOOK) 4 else 3
+    for (p in startSearch..maxPage) {
+        val g = YemeniCurriculumCatalog.explainBookPage(bookType, p)
+        if (g.lessonId == sectionId) return p
+    }
+    return fallbackPage.coerceIn(startSearch, maxPage)
 }

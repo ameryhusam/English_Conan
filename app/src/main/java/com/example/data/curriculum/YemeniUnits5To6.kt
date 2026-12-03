@@ -1,7 +1,5 @@
 package com.example.data.curriculum
 
-import com.example.domain.model.YemeniExercise
-import com.example.domain.model.YemeniExerciseType
 import com.example.domain.model.YemeniLessonSection
 import com.example.domain.model.YemeniUnit
 import com.example.domain.model.YemeniVocabItem
@@ -18,7 +16,7 @@ object YemeniUnits5To6 {
             titleEnglish = "Unit 5: Days, Telling Time, Daily Routine & After School",
             titleArabic = "الوحدة 5: الأيام، الساعة، الروتين اليومي، وما بعد المدرسة",
             pupilBookPageRange = "ص 29–35",
-            pupilStartPdfPage = 31,
+            pupilStartPdfPage = 32,
             workbookPageRange = "ص 35–46",
             workbookStartPdfPage = 37,
             tutorIntroArabic = "الوحدة الخامسة تغطي كل دروس كتاب الطالب (ص 29–35) والنشاط (ص 35–46): أغنية الصباح وأيام الأسبوع، روتيني الصباحي، قراءة الساعة، مقارنة يوم علي وتوم (المضارع البسيط -s/-es)، أنشطة ما بعد المدرسة، الأرقام حتى 100 والجمع الشاذ، مع جميع مفردات الوحدة 5 (WB ص 87)!",
@@ -110,112 +108,7 @@ object YemeniUnits5To6 {
                     conanTipArabic = "تذكّر الجمع الشاذ في كتاب النشاط ص 45: men, women, teeth, fish!"
                 )
             ),
-            workbookExercises = listOf(
-                YemeniExercise(
-                    id = "u5_ex1",
-                    lessonId = "u5_s3",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر صيغة الفعل الصحيحة مع (Ali) في المضارع البسيط:",
-                    questionEnglish = "Ali ____ to school at seven o'clock.",
-                    options = listOf("go", "goes", "going", "to go"),
-                    correctAnswer = "goes",
-                    explanationArabic = "الفاعل Ali مفرد غائب، والفعل go ينتهي بـ o فيأخذ es."
-                ),
-                YemeniExercise(
-                    id = "u5_ex2",
-                    lessonId = "u5_s4",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر الجمع الشاذ الصحيح لكلمة (woman) — WB ص 45:",
-                    questionEnglish = "One woman -> three ____",
-                    options = listOf("womans", "womanes", "women", "mens"),
-                    correctAnswer = "women",
-                    explanationArabic = "جمع woman هو women وجمع man هو men."
-                ),
-                YemeniExercise(
-                    id = "u5_ex3",
-                    lessonId = "u5_s1",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحرفين الناقصين (th) ليوم (الخميس) — WB ص 40:",
-                    questionEnglish = "Complete the spelling of (الخميس):",
-                    letterMask = "_ _ u r s d a y",
-                    missingLettersHint = "الحرفان الناقصان: T, h",
-                    options = listOf("Thursday", "Tuesday", "Sursday", "Fursday"),
-                    correctAnswer = "Thursday",
-                    explanationArabic = "يوم الخميس هو Thursday ويبدأ بحرف كبير T ثم h."
-                ),
-                YemeniExercise(
-                    id = "u5_ex4",
-                    lessonId = "u5_s2",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة للساعة (o'clock):",
-                    questionEnglish = "It's seven o'_ l _ c k.",
-                    letterMask = "o ' _ l _ c k",
-                    missingLettersHint = "الحرفان الناقصان: c, o",
-                    options = listOf("o'clock", "o'klok", "oclock", "o'clok"),
-                    correctAnswer = "o'clock",
-                    explanationArabic = "تُكتب الساعة o'clock بالفاصلة العليا والحرفين c و o."
-                ),
-                YemeniExercise(
-                    id = "u5_ex5",
-                    lessonId = "u5_s3",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل صوت (ee/ea) لكلمة (أسنان) من تمرين WB ص 42:",
-                    questionEnglish = "I brush my (أسنان):",
-                    letterMask = "t _ _ t h",
-                    missingLettersHint = "الحرفان الناقصان: e, e",
-                    options = listOf("teeth", "teath", "teth", "tooth"),
-                    correctAnswer = "teeth",
-                    explanationArabic = "كلمة teeth (أسنان) تكتب بحرفي ee."
-                ),
-                YemeniExercise(
-                    id = "u5_ex6",
-                    lessonId = "u5_s2",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل محادثة السؤال عن الوقت (PB ص 31):",
-                    questionEnglish = "Complete the time question:",
-                    dialogueLines = listOf(
-                        "Ali" to "____",
-                        "Hassan" to "It's ten o'clock."
-                    ),
-                    options = listOf(
-                        "What's the time, please?",
-                        "How many books have you got?",
-                        "Where is my pen?",
-                        "Can you swim?"
-                    ),
-                    correctAnswer = "What's the time, please?",
-                    explanationArabic = "للسؤال عن الوقت بأدب نقول: What's the time, please?."
-                ),
-                YemeniExercise(
-                    id = "u5_ex7",
-                    lessonId = "u5_s4",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل حوار ما بعد المدرسة (PB ص 34):",
-                    questionEnglish = "Complete Tom's answer:",
-                    dialogueLines = listOf(
-                        "Ali" to "What do you do after school?",
-                        "Tom" to "____"
-                    ),
-                    options = listOf(
-                        "I read books and do my homework.",
-                        "Yes, it is on the desk.",
-                        "No, I haven't got a radio.",
-                        "It's Tuesday morning."
-                    ),
-                    correctAnswer = "I read books and do my homework.",
-                    explanationArabic = "السؤال What do you do after school? يُجاب بالفعل المضارع لأنشطة المساء."
-                ),
-                YemeniExercise(
-                    id = "u5_ex8",
-                    lessonId = "u5_s2",
-                    type = YemeniExerciseType.VOCAB_OR_PHONICS,
-                    promptArabic = "احسب واختر الناتج الصحيح (WB ص 44):",
-                    questionEnglish = "forty + thirty = ____",
-                    options = listOf("sixty", "seventy", "eighty", "fifty"),
-                    correctAnswer = "seventy",
-                    explanationArabic = "40 + 30 = 70 (seventy)."
-                )
-            )
+            workbookExercises = YemeniExercisesUnits5To8.unit5
         ),
         YemeniUnit(
             unitNumber = 6,
@@ -223,7 +116,7 @@ object YemeniUnits5To6 {
             titleEnglish = "Unit 6: Present Continuous, Places, Clothes & Story",
             titleArabic = "الوحدة 6: المضارع المستمر، الملابس، العروض، والقصة",
             pupilBookPageRange = "ص 36–43",
-            pupilStartPdfPage = 38,
+            pupilStartPdfPage = 39,
             workbookPageRange = "ص 47–57",
             workbookStartPdfPage = 49,
             tutorIntroArabic = "الوحدة السادسة تشمل جميع الدروس (ص 36–43): ماذا يفعلون في البيت؟ قصة أين علي؟ أغنية أين حسن؟ الملابس وألوانها، العروض (Yes, please / No, thanks)، هوايتي المفضلة، وقصة فاطمة وسلوى + الترقيم وإملاء (-ing)، مع كامل مفردات الوحدة 6 (WB ص 88)!",
@@ -311,117 +204,7 @@ object YemeniUnits5To6 {
                     conanTipArabic = "في كتاب النشاط ص 56: لا تنسَ الحروف الكبيرة لأسماء الأشخاص وبداية الجمل!"
                 )
             ),
-            workbookExercises = listOf(
-                YemeniExercise(
-                    id = "u6_ex1",
-                    lessonId = "u6_s4",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اكتب صيغة (-ing) الصحيحة للفعل (sit) من WB ص 54:",
-                    questionEnglish = "Look! Tom is ____ on the chair.",
-                    options = listOf("siting", "sitting", "siteing", "sit"),
-                    correctAnswer = "sitting",
-                    explanationArabic = "نضاعف حرف t لأن قبله حرف علة قصير واحداً: sitting."
-                ),
-                YemeniExercise(
-                    id = "u6_ex2",
-                    lessonId = "u6_s3",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر الصيغة الصحيحة بعد الفعل (want):",
-                    questionEnglish = "Do you want ____ football with us?",
-                    options = listOf("play", "playing", "to play", "plays"),
-                    correctAnswer = "to play",
-                    explanationArabic = "الفعل want يتبعه (to + المصدر): want to play."
-                ),
-                YemeniExercise(
-                    id = "u6_ex3",
-                    lessonId = "u6_s4",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر الترقيم الصحيح (WB ص 56):",
-                    questionEnglish = "Which sentence has correct punctuation?",
-                    options = listOf(
-                        "has ali got a bike.",
-                        "Has Ali got a bike?",
-                        "Has ali got a bike!",
-                        "Has Ali got a bike."
-                    ),
-                    correctAnswer = "Has Ali got a bike?",
-                    explanationArabic = "بداية الجملة Capital، اسم Ali يبدأ بـ Capital، والسؤال ينتهي بـ (؟)."
-                ),
-                YemeniExercise(
-                    id = "u6_ex4",
-                    lessonId = "u6_s3",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحرفين الناقصين لكلمة (قميص) من تمرين s/sh WB ص 52:",
-                    questionEnglish = "Complete the missing letters for (قميص):",
-                    letterMask = "_ _ i r t",
-                    missingLettersHint = "الحرفان الناقصان: s, h",
-                    options = listOf("shirt", "skirt", "sirt", "chirt"),
-                    correctAnswer = "shirt",
-                    explanationArabic = "كلمة shirt تبدأ بصوت sh (ش)."
-                ),
-                YemeniExercise(
-                    id = "u6_ex5",
-                    lessonId = "u6_s3",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة لكلمة (بنطال) من WB ص 51:",
-                    questionEnglish = "Complete the spelling for (بنطال):",
-                    letterMask = "t r _ _ s e r s",
-                    missingLettersHint = "الحرفان الناقصان: o, u",
-                    options = listOf("trousers", "trausers", "trowsers", "trusers"),
-                    correctAnswer = "trousers",
-                    explanationArabic = "تُكتب trousers بحرفي ou بعد tr."
-                ),
-                YemeniExercise(
-                    id = "u6_ex6",
-                    lessonId = "u6_s2",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحرفين الناقصين لكلمة (شاطئ):",
-                    questionEnglish = "Ali is playing at the:",
-                    letterMask = "b _ _ c h",
-                    missingLettersHint = "الحرفان الناقصان: e, a",
-                    options = listOf("beach", "beech", "bech", "bach"),
-                    correctAnswer = "beach",
-                    explanationArabic = "كلمة beach (شاطئ) تكتب بـ ea ثم ch."
-                ),
-                YemeniExercise(
-                    id = "u6_ex7",
-                    lessonId = "u6_s1",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل محادثة البيت (PB ص 36):",
-                    questionEnglish = "Complete Anne's answer:",
-                    dialogueLines = listOf(
-                        "Tom" to "What is Mrs White doing?",
-                        "Anne" to "____"
-                    ),
-                    options = listOf(
-                        "She is drinking coffee.",
-                        "She gets up every morning.",
-                        "They are brown shoes.",
-                        "Yes, please!"
-                    ),
-                    correctAnswer = "She is drinking coffee.",
-                    explanationArabic = "السؤال بالمضارع المستمر (is ... doing?) يُجاب بالمضارع المستمر (is drinking)."
-                ),
-                YemeniExercise(
-                    id = "u6_ex8",
-                    lessonId = "u6_s3",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل محادثة الدعوة والرفض بأدب (PB ص 40 / WB ص 53):",
-                    questionEnglish = "Complete the polite refusal:",
-                    dialogueLines = listOf(
-                        "Fuad" to "Do you want to watch TV, Ali?",
-                        "Ali" to "____"
-                    ),
-                    options = listOf(
-                        "No, thanks. I want to play football.",
-                        "He is in the park.",
-                        "I am wearing a jacket.",
-                        "It's on the desk."
-                    ),
-                    correctAnswer = "No, thanks. I want to play football.",
-                    explanationArabic = "للرفض بأدب نقول No, thanks ثم نذكر ما نريد فعله."
-                )
-            )
+            workbookExercises = YemeniExercisesUnits5To8.unit6
         )
     )
 }

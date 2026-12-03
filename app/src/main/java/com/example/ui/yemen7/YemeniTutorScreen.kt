@@ -32,12 +32,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SlowMotionVideo
 import androidx.compose.material.icons.filled.TipsAndUpdates
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -81,12 +84,15 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.domain.model.YemeniBookType
+import com.example.domain.model.YemeniExercise
+import com.example.domain.model.YemeniExerciseEvaluator
 import com.example.domain.model.YemeniLessonSection
 import com.example.domain.model.YemeniUnit
 import com.example.speech.SpeechListenState
 import com.example.ui.components.CosmicBackdrop
 import com.example.ui.components.PronunciationReportCard
 import com.example.ui.components.SpeechMicButton
+import com.example.ui.theme.ClueEmerald
 import com.example.ui.theme.CosmicBorder
 import com.example.ui.theme.CosmicSurface
 import com.example.ui.theme.CosmicSurfaceHigh
@@ -99,6 +105,7 @@ import com.example.ui.theme.PlusJakartaFontFamily
 @Composable
 fun YemeniTutorScreen(
     viewModel: YemeniTutorViewModel,
+    onStartDuolingoLesson: (YemeniLessonSection, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -245,13 +252,21 @@ fun YemeniTutorScreen(
                             GrammarSummaryCard(unit = unit)
                         }
                         items(unit.sections, key = { it.id }) { section ->
-                            val lessonExamCount = unit.workbookExercises.count { it.lessonId == section.id }
+                            val lessonExercises = unit.workbookExercises.filter { it.lessonId == section.id }
+                            val sampleExercise = lessonExercises.firstOrNull { it.options.size >= 2 }
                             YemeniSectionCard(
                                 section = section,
-                                lessonExamCount = lessonExamCount,
+                                lessonExamCount = lessonExercises.size,
+                                sampleExercise = sampleExercise,
+                                selectedSampleOption = sampleExercise?.let { state.selectedAnswers[it.id] },
+                                isSampleChecked = sampleExercise?.let { it.id in state.checkedExerciseIds } ?: false,
+                                onSelectSampleOption = { exId, opt -> viewModel.selectExerciseOption(exId, opt) },
+                                onCheckSampleExercise = { ex -> viewModel.checkExercise(ex) },
                                 onSpeak = { text, slow -> viewModel.speakEnglish(text, slow) },
                                 onPractice = { text -> viewModel.startPractice(text) },
-                                onStartLessonExam = { viewModel.openExamForLesson(section.id) }
+                                onStartDuolingoLesson = { onStartDuolingoLesson(section, unit.unitNumber) },
+                                onStartLessonExam = { viewModel.openExamForLesson(section.id) },
+                                onOpenUnitVocab = { viewModel.openUnitVocab() }
                             )
                         }
                     }
@@ -265,7 +280,13 @@ fun YemeniTutorScreen(
                                 onNextPage = { viewModel.goToNextPage() },
                                 onJumpToPage = { viewModel.jumpToPage(it) },
                                 onSpeakEnglish = { viewModel.speakEnglish(it) },
-                                onPracticeEnglish = { viewModel.startPractice(it) }
+                                onPracticeEnglish = { viewModel.startPractice(it) },
+                                onSelectExerciseOption = { id, opt -> viewModel.selectExerciseOption(id, opt) },
+                                onTypedMissingChange = { id, typed -> viewModel.updateMissingLettersInput(id, typed) },
+                                onCheckExercise = { ex -> viewModel.checkExercise(ex) },
+                                onStartDuolingoLesson = onStartDuolingoLesson,
+                                onOpenFullUnitExercises = { viewModel.openFullUnitExercises() },
+                                onOpenUnitVocab = { viewModel.openUnitVocab() }
                             )
                         }
                     }
@@ -498,9 +519,16 @@ private fun GrammarSummaryCard(unit: YemeniUnit) {
 private fun YemeniSectionCard(
     section: YemeniLessonSection,
     lessonExamCount: Int,
+    sampleExercise: YemeniExercise?,
+    selectedSampleOption: String?,
+    isSampleChecked: Boolean,
+    onSelectSampleOption: (String, String) -> Unit,
+    onCheckSampleExercise: (YemeniExercise) -> Unit,
     onSpeak: (String, Boolean) -> Unit,
     onPractice: (String) -> Unit,
-    onStartLessonExam: () -> Unit
+    onStartDuolingoLesson: () -> Unit,
+    onStartLessonExam: () -> Unit,
+    onOpenUnitVocab: () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(18.dp),
@@ -510,10 +538,31 @@ private fun YemeniSectionCard(
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(section.titleArabic, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Text(section.titleArabic, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
                 Text("${section.titleEnglish} • ${section.pageLabel}", style = MaterialTheme.typography.labelSmall, color = NeonAqua)
             }
-            Text(section.explanationArabic, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            // Step 1: Rule & Concept in interactive Duolingo card
+            Surface(
+                color = CosmicSurfaceHigh,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, NeonAqua.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "1️⃣ القاعدة والفكرة الأساسية:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MagnifierGold,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = section.explanationArabic,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White
+                    )
+                }
+            }
 
             section.englishLines.forEach { (en, ar) ->
                 Surface(
@@ -551,6 +600,74 @@ private fun YemeniSectionCard(
                 }
             }
 
+            // Step 2: Inline Duolingo-style Mini Understanding Check (no spoiled answer)
+            if (sampleExercise != null) {
+                Surface(
+                    color = ElectricBlue.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "2️⃣ تحقّق من فهمك السريع (سؤال من كتاب النشاط):",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NeonAqua,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = sampleExercise.promptArabic,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White
+                        )
+                        Text(
+                            text = sampleExercise.questionEnglish,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontFamily = PlusJakartaFontFamily,
+                            color = MagnifierGold,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        sampleExercise.options.forEach { option ->
+                            val isSelected = selectedSampleOption == option
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { onSelectSampleOption(sampleExercise.id, option) },
+                                label = { Text(option, fontFamily = PlusJakartaFontFamily) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Button(
+                                onClick = { onCheckSampleExercise(sampleExercise) },
+                                enabled = !selectedSampleOption.isNullOrBlank(),
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Text("تحقّق")
+                            }
+                            if (isSampleChecked) {
+                                val isRight = YemeniExerciseEvaluator.isAnswerCorrect(
+                                    sampleExercise,
+                                    selectedSampleOption,
+                                    null
+                                )
+                                Text(
+                                    text = if (isRight) "✅ ممتاز! ${sampleExercise.explanationArabic}" else "❌ الصحيح: ${sampleExercise.correctAnswer} — ${sampleExercise.explanationArabic}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isRight) ClueEmerald else MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             Surface(
                 color = ElectricBlue.copy(alpha = 0.16f),
                 shape = RoundedCornerShape(10.dp),
@@ -564,17 +681,47 @@ private fun YemeniSectionCard(
                 )
             }
 
-            if (lessonExamCount > 0) {
+            // Step 3: Interactive Lesson Actions (Duolingo + Authentic Exercises + Vocabulary)
+            Button(
+                onClick = onStartDuolingoLesson,
+                colors = ButtonDefaults.buttonColors(containerColor = ClueEmerald),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .testTag("lesson_duolingo_button_${section.id}")
+            ) {
+                Icon(Icons.Filled.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("بدء التدريب التفاعلي للدرس (أسلوب دولينجو)", fontWeight = FontWeight.Bold)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (lessonExamCount > 0) {
+                    OutlinedButton(
+                        onClick = onStartLessonExam,
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("lesson_exam_button_${section.id}")
+                    ) {
+                        Icon(Icons.Filled.Quiz, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("تمارين الدرس ($lessonExamCount)", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 OutlinedButton(
-                    onClick = onStartLessonExam,
+                    onClick = onOpenUnitVocab,
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .weight(1f)
                         .minimumInteractiveComponentSize()
-                        .testTag("lesson_exam_button_${section.id}")
+                        .testTag("lesson_vocab_button_${section.id}")
                 ) {
-                    Icon(Icons.Filled.Quiz, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("امتحان هذا الدرس ($lessonExamCount أسئلة شاملة)")
+                    Icon(Icons.Filled.Translate, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("مفردات الوحدة", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

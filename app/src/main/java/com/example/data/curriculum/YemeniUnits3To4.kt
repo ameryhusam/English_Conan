@@ -1,7 +1,5 @@
 package com.example.data.curriculum
 
-import com.example.domain.model.YemeniExercise
-import com.example.domain.model.YemeniExerciseType
 import com.example.domain.model.YemeniLessonSection
 import com.example.domain.model.YemeniUnit
 import com.example.domain.model.YemeniVocabItem
@@ -18,7 +16,7 @@ object YemeniUnits3To4 {
             titleEnglish = "Unit 3: Sounds, Personal Info, Family, Can & Camera Story",
             titleArabic = "الوحدة 3: الأصوات، التعارف، العائلة، الاستطاعة، والقصة",
             pupilBookPageRange = "ص 10–19",
-            pupilStartPdfPage = 12,
+            pupilStartPdfPage = 13,
             workbookPageRange = "ص 13–21",
             workbookStartPdfPage = 15,
             tutorIntroArabic = "الوحدة الثالثة تغطي جميع دروس الطالب (ص 10–19): أصوات حروف العلة القصيرة والطويلة، التعارف والبلدان (Sana'a, Aden, Cairo, Amman, Baghdad)، عائلة فاطمة وقصيدة My family and me، الاستطاعة (I can)، ألغاز الحيوانات، وقصة (Who has got Fatma's camera?)، مع جميع مفردات قائمة الوحدة 3 (WB ص 85)!",
@@ -110,100 +108,7 @@ object YemeniUnits3To4 {
                     conanTipArabic = "الفعل بعد can / can't يأتي دائماً مجرداً بدون s أو to."
                 )
             ),
-            workbookExercises = listOf(
-                YemeniExercise(
-                    id = "u3_ex1",
-                    lessonId = "u3_s1",
-                    type = YemeniExerciseType.VOCAB_OR_PHONICS,
-                    promptArabic = "أي كلمة لها نفس صوت العلة الطويل في (cake)؟",
-                    questionEnglish = "Which word has the same vowel sound as 'cake'?",
-                    options = listOf("cat", "ball", "gate", "man"),
-                    correctAnswer = "gate",
-                    explanationArabic = "cake و gate كلاهما بصوت a-e الطويل /eɪ/."
-                ),
-                YemeniExercise(
-                    id = "u3_ex2",
-                    lessonId = "u3_s2",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر صفة الملكية الصحيحة لـ Fatma:",
-                    questionEnglish = "____ name is Fatma. She is eleven.",
-                    options = listOf("His", "Her", "Their", "Our"),
-                    correctAnswer = "Her",
-                    explanationArabic = "نستخدم Her للمؤنث المفرد."
-                ),
-                YemeniExercise(
-                    id = "u3_ex3",
-                    lessonId = "u3_s3",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "أكمل السؤال عن عدد الإخوة:",
-                    questionEnglish = "____ brothers has Fuad got?",
-                    options = listOf("How old", "How many", "Where", "Who"),
-                    correctAnswer = "How many",
-                    explanationArabic = "نسأل عن العدد بـ How many متبوعةً باسم جمع."
-                ),
-                YemeniExercise(
-                    id = "u3_ex4",
-                    lessonId = "u3_s4",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر الصيغة الصحيحة بعد (Can):",
-                    questionEnglish = "Can a camel ____?",
-                    options = listOf("swims", "swimming", "swim", "to swim"),
-                    correctAnswer = "swim",
-                    explanationArabic = "بعد can / can't يأتي الفعل مجرداً تماماً."
-                ),
-                YemeniExercise(
-                    id = "u3_ex5",
-                    lessonId = "u3_s3",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة لكلمة (أب) كما في WB ص 16:",
-                    questionEnglish = "Complete the missing letters for (أب):",
-                    letterMask = "f _ t _ e r",
-                    missingLettersHint = "الحروف الناقصة: a, h",
-                    options = listOf("father", "fother", "fater", "mother"),
-                    correctAnswer = "father",
-                    explanationArabic = "كلمة father تتضمن حرفي th في الوسط."
-                ),
-                YemeniExercise(
-                    id = "u3_ex6",
-                    lessonId = "u3_s4",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة لكلمة (يسبح) من WB ص 20:",
-                    questionEnglish = "Complete the missing letters for (يسبح):",
-                    letterMask = "s _ _ m",
-                    missingLettersHint = "الحروف الناقصة: w, i",
-                    options = listOf("swim", "swam", "swem", "sing"),
-                    correctAnswer = "swim",
-                    explanationArabic = "swim تكتب بحرف w ثم i."
-                ),
-                YemeniExercise(
-                    id = "u3_ex7",
-                    lessonId = "u3_s2",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل محادثة التعارف والبلد (PB ص 12):",
-                    questionEnglish = "Complete the question and answer:",
-                    dialogueLines = listOf(
-                        "Ali" to "Where are you from, Bill?",
-                        "Bill" to "____"
-                    ),
-                    options = listOf("I'm from England.", "Yes, I can.", "It's a camel.", "Two brothers."),
-                    correctAnswer = "I'm from England.",
-                    explanationArabic = "السؤال بـ Where are you from? جوابه I'm from + اسم البلد."
-                ),
-                YemeniExercise(
-                    id = "u3_ex8",
-                    lessonId = "u3_s4",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل محادثة قصة كاميرا فاطمة (PB ص 18):",
-                    questionEnglish = "Complete Hassan's answer:",
-                    dialogueLines = listOf(
-                        "Fatma" to "Have you got my camera, Hassan?",
-                        "Hassan" to "____"
-                    ),
-                    options = listOf("No, I haven't. Ask Fuad!", "I am twelve.", "It's in Sana'a.", "Yes, I can swim."),
-                    correctAnswer = "No, I haven't. Ask Fuad!",
-                    explanationArabic = "السؤال بـ Have you got...? يُجاب بـ Yes, I have / No, I haven't."
-                )
-            )
+            workbookExercises = YemeniExercisesUnits1To4.unit3
         ),
         YemeniUnit(
             unitNumber = 4,
@@ -211,7 +116,7 @@ object YemeniUnits3To4 {
             titleEnglish = "Unit 4: Food, Drinks, Articles & Containers",
             titleArabic = "الوحدة 4: الطعام والشراب، الأدوات، والعبوات",
             pupilBookPageRange = "ص 20–28",
-            pupilStartPdfPage = 22,
+            pupilStartPdfPage = 23,
             workbookPageRange = "ص 22–34",
             workbookStartPdfPage = 24,
             tutorIntroArabic = "الوحدة الرابعة تشمل جميع دروس الطعام والشراب (ص 20–28): الإعجاب وعدم الإعجاب، أدوات النكرة (a/an/some)، غير المعدود، طلبات بوب (Does Bob want...?)، العبوات الثمانية في المتجر، وقصة (Anne at the shop)، مع كامل مفردات قائمة الوحدة 4 (WB ص 86)!",
@@ -291,108 +196,7 @@ object YemeniUnits3To4 {
                     conanTipArabic = "لربط اسمين في النفي نستخدم or وليس and: I don't like tea or coffee."
                 )
             ),
-            workbookExercises = listOf(
-                YemeniExercise(
-                    id = "u4_ex1",
-                    lessonId = "u4_s1",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر الأداة المناسبة قبل (orange):",
-                    questionEnglish = "Do you want ____ orange?",
-                    options = listOf("a", "an", "some", "two"),
-                    correctAnswer = "an",
-                    explanationArabic = "orange مفرد وتبدأ بصوت متحرك، فنختار an."
-                ),
-                YemeniExercise(
-                    id = "u4_ex2",
-                    lessonId = "u4_s2",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر الفعل الصحيح بعد (Does Bob):",
-                    questionEnglish = "Does Bob ____ cheese and bread?",
-                    options = listOf("wants", "want", "wanting", "to want"),
-                    correctAnswer = "want",
-                    explanationArabic = "بعد Does يعود الفعل للمصدر المجرد (want)."
-                ),
-                YemeniExercise(
-                    id = "u4_ex3",
-                    lessonId = "u4_s3",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "أكمل الجملة المنفية بـ (and) أم (or) — PB ص 28:",
-                    questionEnglish = "I haven't got a pen ____ a pencil.",
-                    options = listOf("and", "or", "but", "so"),
-                    correctAnswer = "or",
-                    explanationArabic = "في النفي نربط بين خيارين بكلمة or."
-                ),
-                YemeniExercise(
-                    id = "u4_ex4",
-                    lessonId = "u4_s1",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة لكلمة (موزة) من WB ص 22:",
-                    questionEnglish = "Complete the missing letters for (موزة):",
-                    letterMask = "b _ n _ n a",
-                    missingLettersHint = "الحروف الناقصة: a, a",
-                    options = listOf("banana", "banena", "bonana", "banan"),
-                    correctAnswer = "banana",
-                    explanationArabic = "تُكتب banana بثلاثة حروف a."
-                ),
-                YemeniExercise(
-                    id = "u4_ex5",
-                    lessonId = "u4_s2",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة لكلمة (جبن):",
-                    questionEnglish = "Complete the missing letters for (جبن):",
-                    letterMask = "c h _ _ s e",
-                    missingLettersHint = "الحروف الناقصة: e, e",
-                    options = listOf("cheese", "chease", "chiese", "chase"),
-                    correctAnswer = "cheese",
-                    explanationArabic = "كلمة cheese فيها حرفا ee ممدودان."
-                ),
-                YemeniExercise(
-                    id = "u4_ex6",
-                    lessonId = "u4_s3",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الأخيرة لكلمة (زجاجة) من تمرين WB ص 34:",
-                    questionEnglish = "Complete the ending (-le) for (زجاجة):",
-                    letterMask = "b o t t _ _",
-                    missingLettersHint = "الحرفان الناقصان: l, e",
-                    options = listOf("bottle", "bottel", "bottal", "botle"),
-                    correctAnswer = "bottle",
-                    explanationArabic = "تنتهي الكلمة بـ le مثل bottle و table."
-                ),
-                YemeniExercise(
-                    id = "u4_ex7",
-                    lessonId = "u4_s3",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل محادثة الشراء بين آن والبائع (PB ص 26):",
-                    questionEnglish = "Complete Anne's polite request:",
-                    dialogueLines = listOf(
-                        "Shopkeeper" to "Hello! What do you want?",
-                        "Anne" to "____",
-                        "Shopkeeper" to "Here you are. Anything else?"
-                    ),
-                    options = listOf(
-                        "Can I have a carton of milk, please?",
-                        "No, it's under the table.",
-                        "She is eleven years old.",
-                        "Goodbye!"
-                    ),
-                    correctAnswer = "Can I have a carton of milk, please?",
-                    explanationArabic = "في المتجر نطلب بأدب باستخدام Can I have..., please?."
-                ),
-                YemeniExercise(
-                    id = "u4_ex8",
-                    lessonId = "u4_s2",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل حوار العطش في البيت (PB ص 23):",
-                    questionEnglish = "Complete the offer reply:",
-                    dialogueLines = listOf(
-                        "Tom" to "Are you thirsty? Do you want some juice?",
-                        "Ali" to "____"
-                    ),
-                    options = listOf("Yes, please!", "No, he doesn't.", "It's a bag of rice.", "My name's Ali."),
-                    correctAnswer = "Yes, please!",
-                    explanationArabic = "لقبول عرض مهذب نقول Yes, please!."
-                )
-            )
+            workbookExercises = YemeniExercisesUnits1To4.unit4
         )
     )
 }

@@ -267,11 +267,36 @@ fun ConanEnglishApp() {
                                     },
                                     onStartBasicsLesson = { lesson ->
                                         activeDuolingoSession = DuolingoLessonGenerator.generateForBasicsLesson(lesson)
+                                    },
+                                    onOpenYemeniUnitOverview = { unitNumber ->
+                                        yemenTutorViewModel.selectUnit(unitNumber)
+                                        yemenTutorViewModel.selectTab(YemeniTutorTab.LESSONS)
+                                        navController.navigate(ConanRoutes.YEMENI_TUTOR)
+                                    },
+                                    onStartYemeniSectionDuolingo = { section, unitNum ->
+                                        val u = com.example.data.curriculum.YemeniCurriculumCatalog.getUnit(unitNum)
+                                        activeDuolingoSession = DuolingoLessonGenerator.generateForYemeniSection(
+                                            section = section,
+                                            unitNumber = unitNum,
+                                            unitExercises = u.workbookExercises,
+                                            unitVocab = u.vocabulary
+                                        )
                                     }
                                 )
                             }
                             composable(ConanRoutes.YEMENI_TUTOR) {
-                                YemeniTutorScreen(viewModel = yemenTutorViewModel)
+                                YemeniTutorScreen(
+                                    viewModel = yemenTutorViewModel,
+                                    onStartDuolingoLesson = { section, unitNum ->
+                                        val u = com.example.data.curriculum.YemeniCurriculumCatalog.getUnit(unitNum)
+                                        activeDuolingoSession = DuolingoLessonGenerator.generateForYemeniSection(
+                                            section = section,
+                                            unitNumber = unitNum,
+                                            unitExercises = u.workbookExercises,
+                                            unitVocab = u.vocabulary
+                                        )
+                                    }
+                                )
                             }
                             composable(ConanRoutes.SPEAK) {
                                 ConversationScreen(viewModel = conversationViewModel)

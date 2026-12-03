@@ -1,7 +1,5 @@
 package com.example.data.curriculum
 
-import com.example.domain.model.YemeniExercise
-import com.example.domain.model.YemeniExerciseType
 import com.example.domain.model.YemeniLessonSection
 import com.example.domain.model.YemeniUnit
 import com.example.domain.model.YemeniVocabItem
@@ -18,7 +16,7 @@ object YemeniUnits1To2 {
             titleEnglish = "Unit 1: The English Alphabet & Numbers 1–10",
             titleArabic = "الوحدة 1: الحروف الإنجليزية والأرقام (1–10)",
             pupilBookPageRange = "ص 1–2",
-            pupilStartPdfPage = 3,
+            pupilStartPdfPage = 4,
             workbookPageRange = "ص 1–5",
             workbookStartPdfPage = 3,
             tutorIntroArabic = "أهلاً بك في الصف السابع! يبدأ كونان معك بجميع حروف الأبجدية الإنجليزية (A a – Z z) وتمييز الحروف المتشابهة (b, d, p, q, s) والأرقام من 1 إلى 10 قراءةً وكتابةً وإملاءً.",
@@ -72,76 +70,7 @@ object YemeniUnits1To2 {
                     conanTipArabic = "في (three) أخرج طرف اللسان لصوت th، وفي (eight) الحرفان gh صامتان!"
                 )
             ),
-            workbookExercises = listOf(
-                YemeniExercise(
-                    id = "u1_ex1",
-                    lessonId = "u1_s1",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر الحرف الصغير المطابق للحرف الكبير (B) — WB p.3:",
-                    questionEnglish = "Which small letter matches Capital B?",
-                    options = listOf("d", "b", "p", "q"),
-                    correctAnswer = "b",
-                    explanationArabic = "الحرف الصغير لـ B هو b، بينما d يخص D."
-                ),
-                YemeniExercise(
-                    id = "u1_ex2",
-                    lessonId = "u1_s1",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر الحرف الصغير المطابق للحرف الكبير (G):",
-                    questionEnglish = "Which small letter matches Capital G?",
-                    options = listOf("q", "j", "g", "p"),
-                    correctAnswer = "g",
-                    explanationArabic = "الحرف الصغير لـ G هو g."
-                ),
-                YemeniExercise(
-                    id = "u1_ex3",
-                    lessonId = "u1_s2",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة للرقم (3):",
-                    questionEnglish = "Complete the spelling of number 3:",
-                    letterMask = "t _ r _ e",
-                    missingLettersHint = "الحروف الناقصة: h, e",
-                    options = listOf("three", "tree", "there", "throw"),
-                    correctAnswer = "three",
-                    explanationArabic = "تُكتب three بإضافة h و e."
-                ),
-                YemeniExercise(
-                    id = "u1_ex4",
-                    lessonId = "u1_s2",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة للرقم (8):",
-                    questionEnglish = "Complete the spelling of number 8:",
-                    letterMask = "e _ g _ t",
-                    missingLettersHint = "الحروف الناقصة: i, h",
-                    options = listOf("eight", "eigt", "eght", "ate"),
-                    correctAnswer = "eight",
-                    explanationArabic = "تُكتب eight بحرفي gh الصامتين."
-                ),
-                YemeniExercise(
-                    id = "u1_ex5",
-                    lessonId = "u1_s2",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل الحوار بين المعلم والطالب في الدرس الأول:",
-                    questionEnglish = "Complete the pupil's reply:",
-                    dialogueLines = listOf(
-                        "Teacher" to "What number comes after six?",
-                        "Pupil" to "____"
-                    ),
-                    options = listOf("Five", "Seven", "Eight", "Nine"),
-                    correctAnswer = "Seven",
-                    explanationArabic = "بعد ستة (six) يأتي سبعة (seven)."
-                ),
-                YemeniExercise(
-                    id = "u1_ex6",
-                    lessonId = "u1_s1",
-                    type = YemeniExerciseType.VOCAB_OR_PHONICS,
-                    promptArabic = "ما الترتيب الصحيح للحروف التالية؟",
-                    questionEnglish = "L, M, N, ____ , P, Q",
-                    options = listOf("K", "O", "R", "U"),
-                    correctAnswer = "O",
-                    explanationArabic = "الترتيب الأبجدي هو L, M, N, O, P, Q."
-                )
-            )
+            workbookExercises = YemeniExercisesUnits1To4.unit1
         ),
         YemeniUnit(
             unitNumber = 2,
@@ -149,7 +78,7 @@ object YemeniUnits1To2 {
             titleEnglish = "Unit 2: Greetings, Objects, Colours, Body & Location",
             titleArabic = "الوحدة 2: التحيات، الأشياء، الألوان، الجسم، والمكان",
             pupilBookPageRange = "ص 3–9",
-            pupilStartPdfPage = 5,
+            pupilStartPdfPage = 6,
             workbookPageRange = "ص 6–12",
             workbookStartPdfPage = 8,
             tutorIntroArabic = "الوحدة الثانية تغطي دروس Anne و Tom بالكامل: التحيات، سؤال What's this?، أغنية الألوان، الملكية (has got / have got)، أغنية أجزاء الجسم، وحروف المكان (in / on / under)، مع جميع مفردات قائمة الوحدة 2 (WB ص 84)!",
@@ -288,102 +217,7 @@ object YemeniUnits1To2 {
                     conanTipArabic = "للمفرد نسأل Where is...? وللجمع نسأل Where are...?."
                 )
             ),
-            workbookExercises = listOf(
-                YemeniExercise(
-                    id = "u2_ex1",
-                    lessonId = "u2_s4",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر الصيغة الصحيحة للملكية مع (He / Ali):",
-                    questionEnglish = "Ali ____ got a blue bicycle.",
-                    options = listOf("have", "has", "are", "am"),
-                    correctAnswer = "has",
-                    explanationArabic = "الفاعل المفرد الغائب (Ali / Tom / Anne) يأخذ has got."
-                ),
-                YemeniExercise(
-                    id = "u2_ex2",
-                    lessonId = "u2_s6",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر فعل الكون المناسب للجمع (books):",
-                    questionEnglish = "Where ____ the books? They are on the table.",
-                    options = listOf("is", "am", "are", "has"),
-                    correctAnswer = "are",
-                    explanationArabic = "الاسم books جمع، فنستخدم are ونجيب بـ They are."
-                ),
-                YemeniExercise(
-                    id = "u2_ex3",
-                    lessonId = "u2_s6",
-                    type = YemeniExerciseType.GRAMMAR_MCQ,
-                    promptArabic = "اختر حرف المكان الصحيح (القطة بداخل الحقيبة):",
-                    questionEnglish = "The ruler is ____ the bag.",
-                    options = listOf("on", "in", "under", "to"),
-                    correctAnswer = "in",
-                    explanationArabic = "in = داخل، on = على، under = تحت."
-                ),
-                YemeniExercise(
-                    id = "u2_ex4",
-                    lessonId = "u2_s2",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة لكلمة (قلم رصاص):",
-                    questionEnglish = "Complete the missing letters for (قلم رصاص):",
-                    letterMask = "p _ n c _ l",
-                    missingLettersHint = "الحروف الناقصة: e, i",
-                    options = listOf("pencil", "pencel", "pansil", "pen"),
-                    correctAnswer = "pencil",
-                    explanationArabic = "تُكتب الكلمة الصحيحة pencil بحرفي e و i."
-                ),
-                YemeniExercise(
-                    id = "u2_ex5",
-                    lessonId = "u2_s4",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة لكلمة (دراجة):",
-                    questionEnglish = "Complete the missing letters for (دراجة):",
-                    letterMask = "b _ c _ c l e",
-                    missingLettersHint = "الحروف الناقصة: i, y",
-                    options = listOf("bicycle", "bycicle", "bicicle", "bicycel"),
-                    correctAnswer = "bicycle",
-                    explanationArabic = "كلمة bicycle تُكتب بحرف i أولاً ثم y."
-                ),
-                YemeniExercise(
-                    id = "u2_ex6",
-                    lessonId = "u2_s5",
-                    type = YemeniExerciseType.MISSING_LETTERS,
-                    promptArabic = "أكمل الحروف الناقصة لجزء الجسم (نافذة / أو ركبة): أكمل كلمة (نافذة):",
-                    questionEnglish = "Complete the word for (نافذة):",
-                    letterMask = "w _ n d _ w",
-                    missingLettersHint = "الحروف الناقصة: i, o",
-                    options = listOf("window", "wendow", "windaw", "wendo"),
-                    correctAnswer = "window",
-                    explanationArabic = "كلمة window (نافذة) تبدأ بـ wi وتنتهي بـ ow."
-                ),
-                YemeniExercise(
-                    id = "u2_ex7",
-                    lessonId = "u2_s1",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل محادثة الصباح بين آن وتوم (PB ص 3):",
-                    questionEnglish = "Complete Tom's greeting:",
-                    dialogueLines = listOf(
-                        "Anne" to "Good morning, Tom!",
-                        "Tom" to "____"
-                    ),
-                    options = listOf("Good morning, Anne!", "It's a yellow bus.", "I have got a bag.", "Under the desk."),
-                    correctAnswer = "Good morning, Anne!",
-                    explanationArabic = "الرد المهذب على Good morning هو Good morning!"
-                ),
-                YemeniExercise(
-                    id = "u2_ex8",
-                    lessonId = "u2_s3",
-                    type = YemeniExerciseType.COMPLETE_DIALOGUE,
-                    promptArabic = "أكمل المحادثة عن اللون (PB ص 5):",
-                    questionEnglish = "Complete the answer about the colour:",
-                    dialogueLines = listOf(
-                        "Tom" to "Is this ball white?",
-                        "Anne" to "____"
-                    ),
-                    options = listOf("No, it's red.", "They are chairs.", "Goodbye!", "Good morning."),
-                    correctAnswer = "No, it's red.",
-                    explanationArabic = "للإجابة بالنفي عن لون مفرد نقول: No, it's red."
-                )
-            )
+            workbookExercises = YemeniExercisesUnits1To4.unit2
         )
     )
 }
