@@ -104,10 +104,10 @@ class YemeniCurriculumTest {
 
     @Test
     fun `conan smart assistant answers curriculum questions accurately`() {
-        val pastReply = YemeniCurriculumCatalog.answerStudentQuestion("اشرح لي الزمن الماضي", ConanRoutes.YEMEN_7TH)
+        val pastReply = YemeniCurriculumCatalog.answerStudentQuestion("اشرح لي الزمن الماضي", ConanRoutes.CURRICULUM)
         assertTrue(pastReply.contains("الوحدة 8"))
 
-        val articleReply = YemeniCurriculumCatalog.answerStudentQuestion("الفرق بين a و an", ConanRoutes.BASICS)
+        val articleReply = YemeniCurriculumCatalog.answerStudentQuestion("الفرق بين a و an", ConanRoutes.CURRICULUM)
         assertTrue(articleReply.contains("الوحدة 4"))
     }
 }

@@ -1,20 +1,16 @@
 package com.example.data.curriculum
 
-data class YemeniPageNote(
-    val titleArabic: String,
-    val explanationArabic: String,
-    val spokenExamples: List<String>,
-    val keyWords: List<Pair<String, String>> = emptyList()
-)
-
 object YemeniPupilBookPageGuides {
 
     private fun n(
         titleAr: String,
         expAr: String,
         examples: List<String>,
-        words: List<Pair<String, String>> = emptyList()
-    ) = YemeniPageNote(titleAr, expAr, examples, words)
+        words: List<Pair<String, String>> = emptyList(),
+        quizQ: String = "ما هو المعنى أو القاعدة الرئيسية لهذه الصفحة؟",
+        quizOpts: List<String> = if (words.isNotEmpty()) listOf(words.first().second, "إجابة أخرى 1", "إجابة أخرى 2", "إجابة أخرى 3").shuffled() else listOf("قواعد المنهج اليمني", "خطأ 1", "خطأ 2", "خطأ 3"),
+        quizAns: String = words.firstOrNull()?.second ?: "قواعد المنهج اليمني"
+    ) = YemeniPageNote(titleAr, expAr, examples, words, quizQ, quizOpts, quizAns)
 
     val pages: Map<Int, YemeniPageNote> = mapOf(
         1 to n(

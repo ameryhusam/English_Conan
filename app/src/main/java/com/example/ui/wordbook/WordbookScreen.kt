@@ -85,6 +85,7 @@ fun WordbookScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showFlashcards by remember { mutableStateOf(false) }
+    var showQuiz by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
     var editingWord by remember { mutableStateOf<WordEntity?>(null) }
 
@@ -151,7 +152,7 @@ fun WordbookScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Button(
                                         onClick = { showAddDialog = true },
@@ -160,9 +161,9 @@ fun WordbookScreen(
                                             .minimumInteractiveComponentSize()
                                             .testTag("wordbook_add_custom_button")
                                     ) {
-                                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(stringResource(R.string.add_custom_word))
+                                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("إضافة كلمة")
                                     }
                                     if (state.words.isNotEmpty()) {
                                         OutlinedButton(
@@ -172,9 +173,20 @@ fun WordbookScreen(
                                                 .minimumInteractiveComponentSize()
                                                 .testTag("wordbook_flashcards_button")
                                         ) {
-                                            Icon(Icons.Filled.Style, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text("بطاقات (${state.words.size})")
+                                            Icon(Icons.Filled.Style, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("بطاقات")
+                                        }
+                                        OutlinedButton(
+                                            onClick = { showQuiz = true },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("wordbook_quiz_button")
+                                        ) {
+                                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("اختبار مرئي")
                                         }
                                     }
                                 }
@@ -334,6 +346,15 @@ fun WordbookScreen(
             onListen = { viewModel.speakWord(it) },
             onToggleMastered = { viewModel.toggleMastered(it) },
             onDismiss = { showFlashcards = false }
+        )
+    }
+
+    if (showQuiz) {
+        VocabularyQuizDialog(
+            words = state.words,
+            onListen = { viewModel.speakWord(it) },
+            onToggleMastered = { viewModel.toggleMastered(it) },
+            onDismiss = { showQuiz = false }
         )
     }
 }

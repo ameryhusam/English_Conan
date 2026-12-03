@@ -27,7 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,15 +47,21 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.ui.basics.BasicsScreen
-import com.example.ui.basics.BasicsViewModel
+import com.example.data.curriculum.BasicsCurriculum
+import com.example.data.curriculum.DuolingoLessonGenerator
+import com.example.domain.model.BasicsLesson
+import com.example.domain.model.DuolingoLessonSession
+import com.example.domain.model.YemeniBookType
+import com.example.domain.model.YemeniUnit
 import com.example.ui.components.ASSISTANT_VOICE_OWNER
 import com.example.ui.components.ConanSmartAssistantOverlay
 import com.example.ui.conversation.ConversationScreen
 import com.example.ui.conversation.ConversationViewModel
+import com.example.ui.curriculum.CurriculumHubScreen
+import com.example.ui.dashboard.DashboardScreen
+import com.example.ui.duolingo.DuolingoLessonSessionScreen
 import com.example.ui.navigation.BottomNavDestination
 import com.example.ui.navigation.ConanRoutes
-import com.example.ui.scanner.ScannerScreen
 import com.example.ui.scanner.ScannerViewModel
 import com.example.ui.theme.ConanEnglishTheme
 import com.example.ui.wordbook.WordbookScreen
@@ -92,6 +100,8 @@ fun ConanEnglishApp() {
     val isSpeakingTts by voiceCoach.isSpeakingTts.collectAsStateWithLifecycle()
     val globalListenState by voiceCoach.listenState.collectAsStateWithLifecycle()
 
+    var activeDuolingoSession by remember { mutableStateOf<DuolingoLessonSession?>(null) }
+
     DisposableEffect(lifecycleOwner, voiceCoach, audioRecorder) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
@@ -110,9 +120,6 @@ fun ConanEnglishApp() {
     val yemenTutorViewModel: YemeniTutorViewModel = viewModel(
         factory = YemeniTutorViewModel.Factory(pdfRenderer, repository, voiceCoach)
     )
-    val basicsViewModel: BasicsViewModel = viewModel(
-        factory = BasicsViewModel.Factory(repository, voiceCoach)
-    )
     val conversationViewModel: ConversationViewModel = viewModel(
         factory = ConversationViewModel.Factory(repository, aiTutorRepository, voiceCoach, audioRecorder)
     )
@@ -124,9 +131,11 @@ fun ConanEnglishApp() {
     )
 
     val yemenUiState by yemenTutorViewModel.uiState.collectAsStateWithLifecycle()
+    val wordbookUiState by wordbookViewModel.uiState.collectAsStateWithLifecycle()
+
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route ?: ConanRoutes.YEMEN_7TH
+    val currentRoute = backStackEntry?.destination?.route ?: ConanRoutes.DASHBOARD
 
     LaunchedEffect(currentRoute) {
         voiceCoach.cancelListening()
@@ -150,124 +159,150 @@ fun ConanEnglishApp() {
 
     val imeVisible = WindowInsets.isImeVisible
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useNavigationRail = maxWidth >= 600.dp
-
-        Scaffold(
-            contentWindowInsets = WindowInsets.safeDrawing.only(
-                WindowInsetsSides.Horizontal + WindowInsetsSides.Top
-            ),
-            bottomBar = {
-                if (!useNavigationRail) {
-                    NavigationBar(containerColor = com.example.ui.theme.CosmicSurface) {
-                        BottomNavDestination.entries.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateToTab(dest.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = stringResource(dest.labelRes)
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = stringResource(dest.labelRes),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                modifier = Modifier.testTag(dest.testTag)
-                            )
-                        }
-                    }
-                }
+    if (activeDuolingoSession != null) {
+        DuolingoLessonSessionScreen(
+            session = activeDuolingoSession!!,
+            voiceCoach = voiceCoach,
+            onFinishSession = { _, _ ->
+                activeDuolingoSession = null
             }
-        ) { innerPadding ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                if (useNavigationRail) {
-                    NavigationRail(containerColor = com.example.ui.theme.CosmicSurface) {
-                        BottomNavDestination.entries.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { navigateToTab(dest.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = stringResource(dest.labelRes)
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = stringResource(dest.labelRes),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                modifier = Modifier.testTag(dest.testTag)
-                            )
+        )
+    } else {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useNavigationRail = maxWidth >= 600.dp
+
+            Scaffold(
+                contentWindowInsets = WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Horizontal + WindowInsetsSides.Top
+                ),
+                bottomBar = {
+                    if (!useNavigationRail) {
+                        NavigationBar(containerColor = com.example.ui.theme.CosmicSurface) {
+                            BottomNavDestination.entries.forEach { dest ->
+                                val selected = currentRoute == dest.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateToTab(dest.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = stringResource(dest.labelRes)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = stringResource(dest.labelRes),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    modifier = Modifier.testTag(dest.testTag)
+                                )
+                            }
                         }
                     }
                 }
-
-                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                    NavHost(
-                        navController = navController,
-                        startDestination = ConanRoutes.YEMEN_7TH,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        composable(ConanRoutes.YEMEN_7TH) {
-                            YemeniTutorScreen(viewModel = yemenTutorViewModel)
-                        }
-                        composable(ConanRoutes.BASICS) {
-                            BasicsScreen(viewModel = basicsViewModel)
-                        }
-                        composable(ConanRoutes.SPEAK) {
-                            ConversationScreen(viewModel = conversationViewModel)
-                        }
-                        composable(ConanRoutes.SCANNER) {
-                            ScannerScreen(
-                                viewModel = scannerViewModel,
-                                onPracticeWord = practiceWordInConversation
-                            )
-                        }
-                        composable(ConanRoutes.WORDBOOK) {
-                            WordbookScreen(
-                                viewModel = wordbookViewModel,
-                                onPracticeWord = practiceWordInConversation
-                            )
+            ) { innerPadding ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    if (useNavigationRail) {
+                        NavigationRail(containerColor = com.example.ui.theme.CosmicSurface) {
+                            BottomNavDestination.entries.forEach { dest ->
+                                val selected = currentRoute == dest.route
+                                NavigationRailItem(
+                                    selected = selected,
+                                    onClick = { navigateToTab(dest.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = stringResource(dest.labelRes)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = stringResource(dest.labelRes),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    modifier = Modifier.testTag(dest.testTag)
+                                )
+                            }
                         }
                     }
 
-                    if (!imeVisible) {
-                        val unitCtx = "Unit ${yemenUiState.selectedUnit.unitNumber}: ${yemenUiState.selectedUnit.titleEnglish} (${yemenUiState.selectedUnit.titleArabic}) - Book Page ${yemenUiState.currentPdfPage}"
-                        ConanSmartAssistantOverlay(
-                            currentRoute = currentRoute,
-                            activeUnitContext = unitCtx,
-                            aiTutorRepository = aiTutorRepository,
-                            isSpeakingTts = isSpeakingTts,
-                            listenState = globalListenState,
-                            onStartAssistantListening = { voiceCoach.startListening(ASSISTANT_VOICE_OWNER) },
-                            onStopAssistantListening = { voiceCoach.stopListening() },
-                            onResetAssistantListening = { voiceCoach.resetListenState(ASSISTANT_VOICE_OWNER) },
-                            onCreateSystemSpeechIntent = {
-                                voiceCoach.createSystemSpeechIntent("Ask Detective Conan in English or Arabic")
-                            },
-                            onNavigateToRoute = navigateToTab,
-                            onSpeakEnglish = { text -> voiceCoach.speakEnglish(text, slow = false) },
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(
-                                    end = 14.dp,
-                                    bottom = if (currentRoute == ConanRoutes.SPEAK) 204.dp else 14.dp
+                    Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = ConanRoutes.DASHBOARD,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            composable(ConanRoutes.DASHBOARD) {
+                                DashboardScreen(
+                                    wordsSavedCount = wordbookUiState.words.size,
+                                    casesSolvedCount = 4,
+                                    isCloudAiActive = aiTutorRepository.isCloudAiConfigured,
+                                    onNavigateToCurriculum = { navigateToTab(ConanRoutes.CURRICULUM) },
+                                    onNavigateToSpeak = { navigateToTab(ConanRoutes.SPEAK) },
+                                    onNavigateToDictionary = { navigateToTab(ConanRoutes.DICTIONARY) },
+                                    onStartQuickLesson = {
+                                        activeDuolingoSession = DuolingoLessonGenerator.generateForBasicsLesson(BasicsCurriculum.lessons.first())
+                                    }
                                 )
-                        )
+                            }
+                            composable(ConanRoutes.CURRICULUM) {
+                                CurriculumHubScreen(
+                                    onOpenYemeniBookReader = { unitNumber, bookType ->
+                                        yemenTutorViewModel.selectUnit(unitNumber)
+                                        yemenTutorViewModel.openBookAtCurrentUnit(bookType)
+                                        navController.navigate(ConanRoutes.DASHBOARD) // or embed reader
+                                    },
+                                    onStartYemeniInteractiveLesson = { unit ->
+                                        activeDuolingoSession = DuolingoLessonGenerator.generateForYemeniUnitReview(unit)
+                                    },
+                                    onStartBasicsLesson = { lesson ->
+                                        activeDuolingoSession = DuolingoLessonGenerator.generateForBasicsLesson(lesson)
+                                    }
+                                )
+                            }
+                            composable(ConanRoutes.SPEAK) {
+                                ConversationScreen(viewModel = conversationViewModel)
+                            }
+                            composable(ConanRoutes.DICTIONARY) {
+                                WordbookScreen(
+                                    viewModel = wordbookViewModel,
+                                    onPracticeWord = practiceWordInConversation
+                                )
+                            }
+                        }
+
+                        if (!imeVisible) {
+                            val unitCtx = "Unit ${yemenUiState.selectedUnit.unitNumber}: ${yemenUiState.selectedUnit.titleEnglish} (${yemenUiState.selectedUnit.titleArabic}) - Book Page ${yemenUiState.currentPdfPage}"
+                            ConanSmartAssistantOverlay(
+                                currentRoute = currentRoute,
+                                activeUnitContext = unitCtx,
+                                aiTutorRepository = aiTutorRepository,
+                                isSpeakingTts = isSpeakingTts,
+                                listenState = globalListenState,
+                                onStartAssistantListening = { voiceCoach.startListening(ASSISTANT_VOICE_OWNER) },
+                                onStopAssistantListening = { voiceCoach.stopListening() },
+                                onResetAssistantListening = { voiceCoach.resetListenState(ASSISTANT_VOICE_OWNER) },
+                                onCreateSystemSpeechIntent = {
+                                    voiceCoach.createSystemSpeechIntent("Ask Detective Conan in English or Arabic")
+                                },
+                                onNavigateToRoute = navigateToTab,
+                                onSpeakEnglish = { text -> voiceCoach.speakEnglish(text, slow = false) },
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(
+                                        end = 14.dp,
+                                        bottom = if (currentRoute == ConanRoutes.SPEAK) 204.dp else 14.dp
+                                    )
+                            )
+                        }
                     }
                 }
             }

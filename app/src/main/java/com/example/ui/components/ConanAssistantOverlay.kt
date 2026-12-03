@@ -267,9 +267,9 @@ fun ConanSmartAssistantOverlay(
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    AnimatedVisibility(visible = currentRoute == ConanRoutes.YEMEN_7TH) {
+                    AnimatedVisibility(visible = currentRoute == ConanRoutes.CURRICULUM) {
                         Text(
-                            text = "مدرس الصف 7",
+                            text = "أستاذ المنهج",
                             style = MaterialTheme.typography.labelSmall,
                             color = NeonAqua
                         )
@@ -524,7 +524,7 @@ fun ConanSmartAssistantOverlay(
                     OutlinedButton(
                         onClick = {
                             sheetOpen = false
-                            onNavigateToRoute(ConanRoutes.YEMEN_7TH)
+                            onNavigateToRoute(ConanRoutes.CURRICULUM)
                         },
                         modifier = Modifier
                             .weight(1f)
@@ -532,7 +532,7 @@ fun ConanSmartAssistantOverlay(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("كتاب الصف 7")
+                        Text("المنهج والكتاب")
                     }
                     OutlinedButton(
                         onClick = {

@@ -2,11 +2,10 @@
     <string name="app_name">Conan English</string>
 
     <!-- Navigation -->
-    <string name="nav_yemen7">الصف 7</string>
-    <string name="nav_basics">القواعد</string>
-    <string name="nav_speak">محادثة</string>
-    <string name="nav_scanner">العدسة</string>
-    <string name="nav_wordbook">قاموسي</string>
+    <string name="nav_dashboard">الرئيسية</string>
+    <string name="nav_curriculum">المنهج</string>
+    <string name="nav_speak">المحادثة</string>
+    <string name="nav_dictionary">قاموسي</string>
 
     <!-- AI & Local Notice -->
     <string name="local_mode_notice">الوضع المحلي نشط: تقييم النطق، المحادثة الفورية، والعدسة تعمل على جهازك؛ وأضف GEMINI_API_KEY لتفعيل التحليل العميق للنبرة والصوت والمحادثة الحرة.</string>
