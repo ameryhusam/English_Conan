@@ -17,6 +17,7 @@ object ConanRoutes {
     const val CURRICULUM = "curriculum"
     const val SPEAK = "speak"
     const val DICTIONARY = "dictionary"
+    const val YEMENI_TUTOR = "yemeni_tutor"
 }
 
 enum class BottomNavDestination(

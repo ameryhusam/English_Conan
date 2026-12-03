@@ -67,6 +67,7 @@ import com.example.ui.theme.ConanEnglishTheme
 import com.example.ui.wordbook.WordbookScreen
 import com.example.ui.wordbook.WordbookViewModel
 import com.example.ui.yemen7.YemeniTutorScreen
+import com.example.ui.yemen7.YemeniTutorTab
 import com.example.ui.yemen7.YemeniTutorViewModel
 
 class MainActivity : ComponentActivity() {
@@ -258,7 +259,8 @@ fun ConanEnglishApp() {
                                     onOpenYemeniBookReader = { unitNumber, bookType ->
                                         yemenTutorViewModel.selectUnit(unitNumber)
                                         yemenTutorViewModel.openBookAtCurrentUnit(bookType)
-                                        navController.navigate(ConanRoutes.DASHBOARD) // or embed reader
+                                        yemenTutorViewModel.selectTab(YemeniTutorTab.BOOK)
+                                        navController.navigate(ConanRoutes.YEMENI_TUTOR)
                                     },
                                     onStartYemeniInteractiveLesson = { unit ->
                                         activeDuolingoSession = DuolingoLessonGenerator.generateForYemeniUnitReview(unit)
@@ -267,6 +269,9 @@ fun ConanEnglishApp() {
                                         activeDuolingoSession = DuolingoLessonGenerator.generateForBasicsLesson(lesson)
                                     }
                                 )
+                            }
+                            composable(ConanRoutes.YEMENI_TUTOR) {
+                                YemeniTutorScreen(viewModel = yemenTutorViewModel)
                             }
                             composable(ConanRoutes.SPEAK) {
                                 ConversationScreen(viewModel = conversationViewModel)
