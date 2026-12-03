@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,10 +50,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.data.curriculum.BasicsCurriculum
 import com.example.data.curriculum.DuolingoLessonGenerator
+import com.example.data.curriculum.YemeniCurriculumCatalog
 import com.example.domain.model.BasicsLesson
 import com.example.domain.model.DuolingoLessonSession
 import com.example.domain.model.YemeniBookType
 import com.example.domain.model.YemeniUnit
+import kotlinx.coroutines.launch
 import com.example.ui.components.ASSISTANT_VOICE_OWNER
 import com.example.ui.components.ConanSmartAssistantOverlay
 import com.example.ui.conversation.ConversationScreen
@@ -133,6 +136,12 @@ fun ConanEnglishApp() {
 
     val yemenUiState by yemenTutorViewModel.uiState.collectAsStateWithLifecycle()
     val wordbookUiState by wordbookViewModel.uiState.collectAsStateWithLifecycle()
+    val learningPathSkills by repository.learningPathSkills.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val lessonProgressList by repository.lessonProgress.collectAsStateWithLifecycle(initialValue = emptyList())
+    val roomProgressBestScores = remember(lessonProgressList) {
+        lessonProgressList.associate { it.lessonId to it.bestScore }
+    }
+    val coroutineScope = rememberCoroutineScope()
 
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -164,7 +173,10 @@ fun ConanEnglishApp() {
         DuolingoLessonSessionScreen(
             session = activeDuolingoSession!!,
             voiceCoach = voiceCoach,
-            onFinishSession = { _, _ ->
+            onFinishSession = { report ->
+                coroutineScope.launch {
+                    repository.recordDuolingoSessionResult(report)
+                }
                 activeDuolingoSession = null
             }
         )
@@ -244,11 +256,34 @@ fun ConanEnglishApp() {
                             composable(ConanRoutes.DASHBOARD) {
                                 DashboardScreen(
                                     wordsSavedCount = wordbookUiState.words.size,
-                                    casesSolvedCount = 4,
+                                    casesSolvedCount = learningPathSkills.values.count { it.completed },
                                     isCloudAiActive = aiTutorRepository.isCloudAiConfigured,
-                                    onNavigateToCurriculum = { navigateToTab(ConanRoutes.CURRICULUM) },
+                                    learningPathSkills = learningPathSkills,
+                                    roomProgressBestScores = roomProgressBestScores,
+                                    onNavigateToCurriculum = { semester ->
+                                        yemenTutorViewModel.selectSemester(semester)
+                                        navigateToTab(ConanRoutes.CURRICULUM)
+                                    },
                                     onNavigateToSpeak = { navigateToTab(ConanRoutes.SPEAK) },
                                     onNavigateToDictionary = { navigateToTab(ConanRoutes.DICTIONARY) },
+                                    onStartYemeniLesson = { section, unitNum ->
+                                        val u = YemeniCurriculumCatalog.getUnit(unitNum)
+                                        activeDuolingoSession = DuolingoLessonGenerator.generateForYemeniSection(
+                                            section = section,
+                                            unitNumber = unitNum,
+                                            unitExercises = u.workbookExercises,
+                                            unitVocab = u.vocabulary
+                                        )
+                                    },
+                                    onOpenUnitBook = { unitNum, bookType ->
+                                        yemenTutorViewModel.selectUnit(unitNum)
+                                        yemenTutorViewModel.openBookAtCurrentUnit(bookType)
+                                        yemenTutorViewModel.selectTab(YemeniTutorTab.BOOK)
+                                        navController.navigate(ConanRoutes.YEMENI_TUTOR)
+                                    },
+                                    onStartUnitVocabQuiz = { unit ->
+                                        activeDuolingoSession = DuolingoLessonGenerator.generateForVocabMasteryQuiz(unit)
+                                    },
                                     onStartQuickLesson = {
                                         activeDuolingoSession = DuolingoLessonGenerator.generateForBasicsLesson(BasicsCurriculum.lessons.first())
                                     }
@@ -274,13 +309,18 @@ fun ConanEnglishApp() {
                                         navController.navigate(ConanRoutes.YEMENI_TUTOR)
                                     },
                                     onStartYemeniSectionDuolingo = { section, unitNum ->
-                                        val u = com.example.data.curriculum.YemeniCurriculumCatalog.getUnit(unitNum)
+                                        val u = YemeniCurriculumCatalog.getUnit(unitNum)
                                         activeDuolingoSession = DuolingoLessonGenerator.generateForYemeniSection(
                                             section = section,
                                             unitNumber = unitNum,
                                             unitExercises = u.workbookExercises,
                                             unitVocab = u.vocabulary
                                         )
+                                    },
+                                    learningPathSkills = learningPathSkills,
+                                    roomProgressBestScores = roomProgressBestScores,
+                                    onStartVocabMasteryQuiz = { unit ->
+                                        activeDuolingoSession = DuolingoLessonGenerator.generateForVocabMasteryQuiz(unit)
                                     }
                                 )
                             }
@@ -288,13 +328,16 @@ fun ConanEnglishApp() {
                                 YemeniTutorScreen(
                                     viewModel = yemenTutorViewModel,
                                     onStartDuolingoLesson = { section, unitNum ->
-                                        val u = com.example.data.curriculum.YemeniCurriculumCatalog.getUnit(unitNum)
+                                        val u = YemeniCurriculumCatalog.getUnit(unitNum)
                                         activeDuolingoSession = DuolingoLessonGenerator.generateForYemeniSection(
                                             section = section,
                                             unitNumber = unitNum,
                                             unitExercises = u.workbookExercises,
                                             unitVocab = u.vocabulary
                                         )
+                                    },
+                                    onStartVocabQuiz = { unit ->
+                                        activeDuolingoSession = DuolingoLessonGenerator.generateForVocabMasteryQuiz(unit)
                                     }
                                 )
                             }

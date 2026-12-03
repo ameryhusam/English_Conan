@@ -30,13 +30,37 @@ enum class YemeniExerciseType(
     VOCAB_OR_PHONICS("المفردات والأصوات", "مفردات وأصوات")
 }
 
+enum class YemeniSemester(
+    val termNumber: Int,
+    val titleArabic: String,
+    val shortTitleArabic: String,
+    val unitRangeArabic: String,
+    val unitRange: IntRange
+) {
+    FIRST(
+        termNumber = 1,
+        titleArabic = "الفصل الدراسي الأول",
+        shortTitleArabic = "الفصل الأول",
+        unitRangeArabic = "الوحدات 1 – 4",
+        unitRange = 1..4
+    ),
+    SECOND(
+        termNumber = 2,
+        titleArabic = "الفصل الدراسي الثاني",
+        shortTitleArabic = "الفصل الثاني",
+        unitRangeArabic = "الوحدات 5 – 8",
+        unitRange = 5..8
+    )
+}
+
 data class YemeniVocabItem(
     val english: String,
     val arabic: String,
     val phonetic: String,
     val exampleEnglish: String,
     val exampleArabic: String,
-    val categoryArabic: String = ""
+    val categoryArabic: String = "",
+    val lessonId: String = ""
 )
 
 data class YemeniLessonSection(
@@ -77,7 +101,10 @@ data class YemeniUnit(
     val vocabulary: List<YemeniVocabItem>,
     val sections: List<YemeniLessonSection>,
     val workbookExercises: List<YemeniExercise>
-)
+) {
+    val semester: YemeniSemester
+        get() = if (unitNumber <= 4) YemeniSemester.FIRST else YemeniSemester.SECOND
+}
 
 data class YemeniPageGuide(
     val bookType: YemeniBookType,

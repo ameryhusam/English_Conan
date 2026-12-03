@@ -9,12 +9,14 @@ import com.example.books.PdfBookPageRenderer
 import com.example.data.curriculum.YemeniCurriculumCatalog
 import com.example.data.local.LessonProgressEntity
 import com.example.data.repository.LearningRepository
+import com.example.domain.model.LessonSkillRecord
 import com.example.domain.model.PronunciationReport
 import com.example.domain.model.YemeniBookType
 import com.example.domain.model.YemeniExercise
 import com.example.domain.model.YemeniExerciseEvaluator
 import com.example.domain.model.YemeniExerciseType
 import com.example.domain.model.YemeniPageGuide
+import com.example.domain.model.YemeniSemester
 import com.example.domain.model.YemeniUnit
 import com.example.domain.model.YemeniVocabItem
 import com.example.speech.PronunciationEvaluator
@@ -37,6 +39,7 @@ enum class YemeniTutorTab(val labelArabic: String) {
 
 data class YemeniTutorUiState(
     val units: List<YemeniUnit> = YemeniCurriculumCatalog.units,
+    val selectedSemester: YemeniSemester = YemeniSemester.FIRST,
     val selectedUnit: YemeniUnit = YemeniCurriculumCatalog.units.first(),
     val activeTab: YemeniTutorTab = YemeniTutorTab.LESSONS,
     val selectedBookType: YemeniBookType = YemeniBookType.PUPIL_BOOK,
@@ -53,6 +56,7 @@ data class YemeniTutorUiState(
     val selectedExerciseTypeFilter: YemeniExerciseType? = null,
     val vocabSearchQuery: String = "",
     val progressByUnit: Map<String, LessonProgressEntity> = emptyMap(),
+    val learningPathSkills: Map<String, LessonSkillRecord> = emptyMap(),
     val savedWordSet: Set<String> = emptySet(),
     val practicingText: String? = null,
     val latestReport: PronunciationReport? = null,
@@ -113,7 +117,8 @@ class YemeniTutorViewModel(
         repository.savedWords,
         _practiceState,
         voiceCoach.listenState,
-        voiceCoach.isSpeechRecognitionAvailable
+        voiceCoach.isSpeechRecognitionAvailable,
+        repository.learningPathSkills
     ) { values ->
         val unitNum = values[0] as Int
         val tab = values[1] as YemeniTutorTab
@@ -138,10 +143,13 @@ class YemeniTutorViewModel(
             SpeechListenState.Idle -> SpeechListenState.Idle
         }
         val speechAvail = values[11] as Boolean
+        @Suppress("UNCHECKED_CAST")
+        val skillRecords = values[12] as Map<String, LessonSkillRecord>
 
         val unit = YemeniCurriculumCatalog.getUnit(unitNum)
         YemeniTutorUiState(
-            units = YemeniCurriculumCatalog.units,
+            units = YemeniCurriculumCatalog.unitsForSemester(unit.semester),
+            selectedSemester = unit.semester,
             selectedUnit = unit,
             activeTab = tab,
             selectedBookType = book.bookType,
@@ -158,6 +166,7 @@ class YemeniTutorViewModel(
             selectedExerciseTypeFilter = examFilter.exerciseType,
             vocabSearchQuery = examFilter.vocabQuery,
             progressByUnit = progressList.associateBy { it.lessonId },
+            learningPathSkills = skillRecords,
             savedWordSet = savedWords.map { it.englishWord.lowercase() }.toSet(),
             practicingText = practice.practicingText,
             latestReport = practice.latestReport,
@@ -181,6 +190,14 @@ class YemeniTutorViewModel(
                     voiceCoach.resetListenState(VOICE_OWNER)
                 }
             }
+        }
+    }
+
+    fun selectSemester(semester: YemeniSemester) {
+        val current = YemeniCurriculumCatalog.getUnit(_unitNumber.value)
+        if (current.semester != semester) {
+            val targetUnit = YemeniCurriculumCatalog.unitsForSemester(semester).first().unitNumber
+            selectUnit(targetUnit)
         }
     }
 

@@ -1,15 +1,187 @@
 package com.example.data.curriculum
 
 import com.example.domain.model.YemeniBookType
+import com.example.domain.model.YemeniLessonSection
 import com.example.domain.model.YemeniPageGuide
+import com.example.domain.model.YemeniSemester
 import com.example.domain.model.YemeniUnit
+import com.example.domain.model.YemeniVocabItem
 
 object YemeniCurriculumCatalog {
-    val units: List<YemeniUnit> = YemeniCurriculumUnits1To4.units + YemeniCurriculumUnits5To8.units
+    val firstSemesterUnits: List<YemeniUnit> = YemeniCurriculumUnits1To4.units
+    val secondSemesterUnits: List<YemeniUnit> = YemeniCurriculumUnits5To8.units
+    val units: List<YemeniUnit> = firstSemesterUnits + secondSemesterUnits
+
+    fun unitsForSemester(semester: YemeniSemester): List<YemeniUnit> {
+        return when (semester) {
+            YemeniSemester.FIRST -> firstSemesterUnits
+            YemeniSemester.SECOND -> secondSemesterUnits
+        }
+    }
 
     fun getUnit(unitNumber: Int): YemeniUnit {
         return units.firstOrNull { it.unitNumber == unitNumber } ?: units.first()
     }
+
+    fun allOrderedSectionIds(semester: YemeniSemester): List<String> {
+        return unitsForSemester(semester).flatMap { unit -> unit.sections.map { it.id } }
+    }
+
+    /**
+     * Returns only the vocabulary items belonging to a specific lesson section
+     * so lessons never mix words from other lessons in the same unit.
+     */
+    fun vocabularyForSection(unit: YemeniUnit, section: YemeniLessonSection): List<YemeniVocabItem> {
+        val explicit = unit.vocabulary.filter { it.lessonId == section.id }
+        if (explicit.isNotEmpty()) return explicit
+
+        val sectionCategories = sectionCategoryMapping[section.id].orEmpty()
+        val combinedSectionText = buildString {
+            append(section.titleEnglish).append(' ')
+            append(section.explanationArabic).append(' ')
+            section.englishLines.forEach { append(it.first).append(' ') }
+        }.lowercase()
+
+        val matched = unit.vocabulary.filter { vocab ->
+            val primaryEn = cleanSpellWord(vocab.english).lowercase()
+            val catMatch = sectionCategories.isNotEmpty() && vocab.categoryArabic in sectionCategories
+            val textMatch = primaryEn.length >= 3 && combinedSectionText.contains(primaryEn)
+            catMatch || textMatch
+        }
+
+        return matched.ifEmpty {
+            val sectionIndex = unit.sections.indexOfFirst { it.id == section.id }.coerceAtLeast(0)
+            val totalSections = unit.sections.size.coerceAtLeast(1)
+            val chunkSize = (unit.vocabulary.size / totalSections).coerceAtLeast(3)
+            val from = (sectionIndex * chunkSize).coerceAtMost((unit.vocabulary.size - 1).coerceAtLeast(0))
+            val to = (from + chunkSize).coerceAtMost(unit.vocabulary.size)
+            unit.vocabulary.subList(from, to)
+        }
+    }
+
+    fun cleanSpellWord(rawEnglish: String): String {
+        return rawEnglish
+            .substringBefore("/")
+            .substringBefore("(")
+            .substringBefore("..")
+            .replace("'", "'")
+            .trim()
+    }
+
+    fun visualCueForVocab(vocab: YemeniVocabItem): String {
+        val en = vocab.english.lowercase()
+        val cat = vocab.categoryArabic
+        return when {
+            en.contains("apple") -> "🍎"
+            en.contains("banana") -> "🍌"
+            en.contains("orange") -> "🍊"
+            en.contains("date") -> "🌴"
+            en.contains("egg") -> "🥚"
+            en.contains("bread") -> "🍞"
+            en.contains("cheese") -> "🧀"
+            en.contains("rice") -> "🍚"
+            en.contains("chicken") -> "🍗"
+            en.contains("meat") || en.contains("lamb") -> "🥩"
+            en.contains("coffee") -> "☕"
+            en.contains("tea") -> "🍵"
+            en.contains("juice") -> "🧃"
+            en.contains("milk") -> "🥛"
+            en.contains("water") -> "💧"
+            en.contains("pepsi") || en.contains("bottle") -> "🍾"
+            en.contains("cake") -> "🍰"
+            en.contains("burger") -> "🍔"
+            en.contains("sandwich") -> "🥪"
+            en.contains("bus") -> "🚌"
+            en.contains("car") -> "🚗"
+            en.contains("plane") -> "✈️"
+            en.contains("boat") -> "⛵"
+            en.contains("bicycle") || en.contains("bike") -> "🚲"
+            en.contains("pen") -> "🖊️"
+            en.contains("pencil") -> "✏️"
+            en.contains("book") -> "📘"
+            en.contains("ruler") -> "📏"
+            en.contains("bag") -> "🎒"
+            en.contains("chair") -> "🪑"
+            en.contains("door") -> "🚪"
+            en.contains("window") -> "🪟"
+            en.contains("house") || en.contains("home") -> "🏠"
+            en.contains("camera") -> "📷"
+            en.contains("radio") -> "📻"
+            en.contains("ball") || en.contains("football") -> "⚽"
+            en.contains("red") -> "🟥"
+            en.contains("blue") -> "🟦"
+            en.contains("yellow") -> "🟨"
+            en.contains("green") -> "🟩"
+            en.contains("brown") -> "🟫"
+            en.contains("black") -> "⬛"
+            en.contains("white") -> "⬜"
+            en.contains("eye") -> "👁️"
+            en.contains("ear") -> "👂"
+            en.contains("mouth") -> "👄"
+            en.contains("nose") -> "👃"
+            en.contains("hand") -> "✋"
+            en.contains("foot") || en.contains("feet") -> "🦶"
+            en.contains("camel") -> "🐪"
+            en.contains("cat") -> "🐱"
+            en.contains("fish") -> "🐟"
+            en.contains("bird") -> "🐦"
+            en.contains("swim") -> "🏊"
+            en.contains("run") -> "🏃"
+            en.contains("sing") -> "🎤"
+            en.contains("time") || en.contains("o'clock") -> "🕒"
+            en.contains("dress") -> "👗"
+            en.contains("shirt") || en.contains("blouse") -> "👕"
+            en.contains("trousers") -> "👖"
+            en.contains("shoes") -> "👞"
+            en.contains("socks") -> "🧦"
+            en.contains("lamp") -> "💡"
+            en.contains("sofa") || en.contains("armchair") -> "🛋️"
+            en.contains("mosque") -> "🕌"
+            en.contains("hospital") -> "🏥"
+            en.contains("restaurant") -> "🍽️"
+            en.contains("telephone") -> "☎️"
+            cat.contains("أرقام") -> "🔢"
+            cat.contains("العائلة") -> "👨‍👩‍👧‍👦"
+            cat.contains("أيام") -> "📅"
+            cat.contains("ألوان") -> "🎨"
+            cat.contains("بلدان") -> "🌍"
+            else -> "📖"
+        }
+    }
+
+    private val sectionCategoryMapping: Map<String, Set<String>> = mapOf(
+        "u1_s1" to setOf("أساسيات", "الحروف"),
+        "u1_s2" to setOf("أرقام"),
+        "u2_s1" to setOf("تحيات", "أساسيات"),
+        "u2_s2" to setOf("مواصلات", "أدوات مدرسية"),
+        "u2_s3" to setOf("ألوان"),
+        "u2_s4" to setOf("أشخاص", "أشياء"),
+        "u2_s5" to setOf("أجزاء الجسم"),
+        "u2_s6" to setOf("أثاث الصف", "أماكن"),
+        "u3_s1" to setOf("مفردات الدرس"),
+        "u3_s2" to setOf("بلدان ومدن", "التعارف", "أسئلة"),
+        "u3_s3" to setOf("العائلة", "ضمائر", "الأشخاص"),
+        "u3_s4" to setOf("أفعال", "حيوانات", "صفات", "كلمات ربط"),
+        "u4_s1" to setOf("فواكه"),
+        "u4_s2" to setOf("لحوم", "مشروبات", "أفعال", "صفات"),
+        "u4_s3" to setOf("عبوات", "أماكن", "عبارات المتجر"),
+        "u5_s1" to setOf("أيام الأسبوع", "أجزاء ونظافة"),
+        "u5_s2" to setOf("الوقت", "أرقام"),
+        "u5_s3" to setOf("روتين يومي", "أفعال", "أماكن"),
+        "u5_s4" to setOf("أنشطة", "مدرسة", "الجمع الشاذ"),
+        "u6_s1" to setOf("أفعال مستمرة"),
+        "u6_s2" to setOf("أماكن"),
+        "u6_s3" to setOf("ملابس", "صفات", "هوايات"),
+        "u6_s4" to setOf("قصة الدرس", "عبارات"),
+        "u7_s1" to setOf("أثاث", "أجهزة"),
+        "u7_s2" to setOf("مباني المدينة", "الأعداد الترتيبية"),
+        "u7_s3" to setOf("غرف المنزل", "قصة الدرس"),
+        "u7_s4" to setOf("مواقع"),
+        "u8_s1" to setOf("أفعال منتظمة", "زمن الحاضر", "أوقات"),
+        "u8_s2" to setOf("أفعال شاذة", "زمن الماضي"),
+        "u8_s3" to setOf("المطعم", "صفات", "اقتراحات"),
+        "u8_s4" to setOf("أماكن وطعام")
+    )
 
     /**
      * Maps every 1-based PDF page from either Pupil's Book 1 (1..65) or Workbook 1 (1..98)

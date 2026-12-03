@@ -3,9 +3,14 @@ package com.example
 import com.example.data.curriculum.DuolingoLessonGenerator
 import com.example.data.curriculum.YemeniCurriculumCatalog
 import com.example.domain.model.DuolingoQuestionType
+import com.example.domain.model.LearningNodeStatus
+import com.example.domain.model.LearningPathCalculator
+import com.example.domain.model.LessonSkillRecord
 import com.example.domain.model.YemeniBookType
 import com.example.domain.model.YemeniExerciseEvaluator
 import com.example.domain.model.YemeniExerciseType
+import com.example.domain.model.YemeniSemester
+import com.example.speech.PronunciationEvaluator
 import com.example.ui.navigation.ConanRoutes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -179,5 +184,114 @@ class YemeniCurriculumTest {
 
         val articleReply = YemeniCurriculumCatalog.answerStudentQuestion("الفرق بين a و an", ConanRoutes.CURRICULUM)
         assertTrue(articleReply.contains("الوحدة 4"))
+    }
+
+    @Test
+    fun `curriculum separates cleanly into first and second semesters`() {
+        val first = YemeniCurriculumCatalog.unitsForSemester(YemeniSemester.FIRST)
+        val second = YemeniCurriculumCatalog.unitsForSemester(YemeniSemester.SECOND)
+
+        assertEquals(listOf(1, 2, 3, 4), first.map { it.unitNumber })
+        assertEquals(listOf(5, 6, 7, 8), second.map { it.unitNumber })
+        assertTrue(first.all { it.semester == YemeniSemester.FIRST })
+        assertTrue(second.all { it.semester == YemeniSemester.SECOND })
+    }
+
+    @Test
+    fun `lesson sections isolate vocabulary and include spelling and speaking without cross-lesson leakage`() {
+        val unit2 = YemeniCurriculumCatalog.getUnit(2)
+        val coloursSection = unit2.sections.first { it.id == "u2_s3" }
+        val bodySection = unit2.sections.first { it.id == "u2_s5" }
+
+        val coloursVocab = YemeniCurriculumCatalog.vocabularyForSection(unit2, coloursSection).map { it.english }
+        val bodyVocab = YemeniCurriculumCatalog.vocabularyForSection(unit2, bodySection).map { it.english }
+
+        assertTrue("Colours section should contain Red", coloursVocab.any { it.equals("Red", ignoreCase = true) })
+        assertFalse("Colours section should not mix Body words like Head", coloursVocab.any { it.equals("Head", ignoreCase = true) })
+        assertTrue("Body section should contain Head", bodyVocab.any { it.equals("Head", ignoreCase = true) })
+
+        val session = DuolingoLessonGenerator.generateForYemeniSection(
+            section = coloursSection,
+            unitNumber = 2,
+            unitExercises = unit2.workbookExercises,
+            unitVocab = unit2.vocabulary
+        )
+        assertEquals(YemeniSemester.FIRST.termNumber, session.semesterTerm)
+        val spellingItems = session.exercises.filter { it.type == DuolingoQuestionType.SPELLING_WRITE }
+        assertTrue("Expected at least one SPELLING_WRITE item", spellingItems.isNotEmpty())
+        spellingItems.forEach { item ->
+            assertTrue("Spelling item missing visualCueEmoji", item.visualCueEmoji.isNotBlank())
+            assertTrue("Spelling item missing arabicTargetHint", item.arabicTargetHint.isNotBlank())
+            assertFalse(
+                "Spelling promptEnglish must not leak answer '${item.correctAnswer}'",
+                item.promptEnglish.equals(item.correctAnswer, ignoreCase = true)
+            )
+        }
+        assertTrue(
+            "Expected SPEAK_CHECK item in section session",
+            session.exercises.any { it.type == DuolingoQuestionType.SPEAK_CHECK }
+        )
+
+        val vocabQuiz = DuolingoLessonGenerator.generateForVocabMasteryQuiz(unit2)
+        val quizTypes = vocabQuiz.exercises.map { it.type }.toSet()
+        assertTrue(DuolingoQuestionType.SPELLING_WRITE in quizTypes)
+        assertTrue(DuolingoQuestionType.SPEAK_CHECK in quizTypes)
+        assertTrue(DuolingoQuestionType.TRANSLATE_SELECT in quizTypes)
+    }
+
+    @Test
+    fun `learning path enforces sequential locks and unlocks next lesson upon completion`() {
+        val emptyFirst = LearningPathCalculator.buildSemesterPath(
+            semester = YemeniSemester.FIRST,
+            skillMap = emptyMap()
+        )
+        assertEquals(LearningNodeStatus.ACTIVE, emptyFirst.nodes[0].status)
+        assertEquals("u1_s1", emptyFirst.nodes[0].section.id)
+        assertTrue(emptyFirst.nodes.drop(1).all { it.status == LearningNodeStatus.LOCKED })
+        assertEquals(0, emptyFirst.completedCount)
+
+        // Second semester starts unlocked independently on u5_s1
+        val emptySecond = LearningPathCalculator.buildSemesterPath(
+            semester = YemeniSemester.SECOND,
+            skillMap = emptyMap()
+        )
+        assertEquals(LearningNodeStatus.ACTIVE, emptySecond.nodes[0].status)
+        assertEquals("u5_s1", emptySecond.nodes[0].section.id)
+
+        // Completing u1_s1 unlocks u1_s2 while keeping u1_s3+ locked
+        val skillMap = mapOf(
+            "u1_s1" to LessonSkillRecord(
+                lessonId = "u1_s1",
+                completed = true,
+                bestScore = 88,
+                earnedXp = 90,
+                comprehensionScore = 90,
+                grammarScore = 85,
+                spellingScore = 80,
+                pronunciationScore = 95,
+                attempts = 1
+            )
+        )
+        val updatedFirst = LearningPathCalculator.buildSemesterPath(
+            semester = YemeniSemester.FIRST,
+            skillMap = skillMap
+        )
+        assertEquals(1, updatedFirst.completedCount)
+        assertEquals(LearningNodeStatus.COMPLETED, updatedFirst.nodes[0].status)
+        assertEquals(LearningNodeStatus.ACTIVE, updatedFirst.nodes[1].status)
+        assertEquals("u1_s2", updatedFirst.nodes[1].section.id)
+        assertTrue(updatedFirst.nodes.drop(2).all { it.status == LearningNodeStatus.LOCKED })
+    }
+
+    @Test
+    fun `pronunciation evaluator fails silent or mismatched speech and passes accurate attempts`() {
+        val silent = PronunciationEvaluator.evaluate("Red", emptyList())
+        assertEquals(0, silent.scorePercent)
+
+        val mismatched = PronunciationEvaluator.evaluate("Hello my name is Ali", listOf("blue car"))
+        assertTrue("Expected low score for mismatched speech, got ${mismatched.scorePercent}", mismatched.scorePercent < 65)
+
+        val accurate = PronunciationEvaluator.evaluate("Hello my name is Ali", listOf("Hello my name is Ali"))
+        assertTrue("Expected passing score >= 65, got ${accurate.scorePercent}", accurate.scorePercent >= 65)
     }
 }

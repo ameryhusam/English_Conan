@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Quiz
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SlowMotionVideo
 import androidx.compose.material.icons.filled.TipsAndUpdates
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -64,6 +66,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +86,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.domain.model.LearningNodeStatus
+import com.example.domain.model.LearningPathCalculator
 import com.example.domain.model.YemeniBookType
 import com.example.domain.model.YemeniExercise
 import com.example.domain.model.YemeniExerciseEvaluator
@@ -91,6 +96,7 @@ import com.example.domain.model.YemeniUnit
 import com.example.speech.SpeechListenState
 import com.example.ui.components.CosmicBackdrop
 import com.example.ui.components.PronunciationReportCard
+import com.example.ui.components.SemesterSwitcherBar
 import com.example.ui.components.SpeechMicButton
 import com.example.ui.theme.ClueEmerald
 import com.example.ui.theme.CosmicBorder
@@ -100,16 +106,19 @@ import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.MagnifierGold
 import com.example.ui.theme.NeonAqua
 import com.example.ui.theme.PlusJakartaFontFamily
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun YemeniTutorScreen(
     viewModel: YemeniTutorViewModel,
     onStartDuolingoLesson: (YemeniLessonSection, Int) -> Unit = { _, _ -> },
+    onStartVocabQuiz: (YemeniUnit) -> Unit = { _ -> },
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var fallbackErrorNotice by remember { mutableStateOf<String?>(null) }
@@ -184,6 +193,10 @@ fun YemeniTutorScreen(
         }
     }
 
+    val roomBestMap = remember(state.progressByUnit) {
+        state.progressByUnit.mapValues { it.value.bestScore }
+    }
+
     CosmicBackdrop(modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -203,6 +216,13 @@ fun YemeniTutorScreen(
                         bestScore = state.progressByUnit[unit.id]?.bestScore ?: 0,
                         onOpenPupilBook = { viewModel.openBookAtCurrentUnit(YemeniBookType.PUPIL_BOOK) },
                         onOpenWorkbook = { viewModel.openBookAtCurrentUnit(YemeniBookType.WORKBOOK) }
+                    )
+                }
+
+                item(key = "semester_switcher") {
+                    SemesterSwitcherBar(
+                        selectedSemester = state.selectedSemester,
+                        onSelectSemester = { viewModel.selectSemester(it) }
                     )
                 }
 
@@ -254,9 +274,19 @@ fun YemeniTutorScreen(
                         items(unit.sections, key = { it.id }) { section ->
                             val lessonExercises = unit.workbookExercises.filter { it.lessonId == section.id }
                             val sampleExercise = lessonExercises.firstOrNull { it.options.size >= 2 }
+                            val pathNode = remember(section.id, unit.unitNumber, state.learningPathSkills, roomBestMap) {
+                                LearningPathCalculator.nodeStatusForSection(
+                                    sectionId = section.id,
+                                    unitNumber = unit.unitNumber,
+                                    skillMap = state.learningPathSkills,
+                                    roomProgressBestScores = roomBestMap
+                                )
+                            }
                             YemeniSectionCard(
                                 section = section,
                                 lessonExamCount = lessonExercises.size,
+                                nodeStatus = pathNode?.status ?: LearningNodeStatus.ACTIVE,
+                                bestLessonScore = pathNode?.record?.bestScore ?: 0,
                                 sampleExercise = sampleExercise,
                                 selectedSampleOption = sampleExercise?.let { state.selectedAnswers[it.id] },
                                 isSampleChecked = sampleExercise?.let { it.id in state.checkedExerciseIds } ?: false,
@@ -264,7 +294,15 @@ fun YemeniTutorScreen(
                                 onCheckSampleExercise = { ex -> viewModel.checkExercise(ex) },
                                 onSpeak = { text, slow -> viewModel.speakEnglish(text, slow) },
                                 onPractice = { text -> viewModel.startPractice(text) },
-                                onStartDuolingoLesson = { onStartDuolingoLesson(section, unit.unitNumber) },
+                                onStartDuolingoLesson = {
+                                    if (pathNode?.isLocked == true) {
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar("هذا الدرس مقفل في مسار التعلّم — أكمل الدرس السابق أولاً.")
+                                        }
+                                    } else {
+                                        onStartDuolingoLesson(section, unit.unitNumber)
+                                    }
+                                },
                                 onStartLessonExam = { viewModel.openExamForLesson(section.id) },
                                 onOpenUnitVocab = { viewModel.openUnitVocab() }
                             )
@@ -343,7 +381,8 @@ fun YemeniTutorScreen(
                                 filteredCount = filteredVocab.size,
                                 searchQuery = state.vocabSearchQuery,
                                 onSearchChange = { viewModel.updateVocabSearchQuery(it) },
-                                onSaveAllUnitVocab = { viewModel.saveAllUnitVocabToWordbook(unit) }
+                                onSaveAllUnitVocab = { viewModel.saveAllUnitVocabToWordbook(unit) },
+                                onStartVocabMasteryQuiz = { onStartVocabQuiz(unit) }
                             )
                         }
                         itemsIndexed(
@@ -519,6 +558,8 @@ private fun GrammarSummaryCard(unit: YemeniUnit) {
 private fun YemeniSectionCard(
     section: YemeniLessonSection,
     lessonExamCount: Int,
+    nodeStatus: LearningNodeStatus,
+    bestLessonScore: Int,
     sampleExercise: YemeniExercise?,
     selectedSampleOption: String?,
     isSampleChecked: Boolean,
@@ -530,16 +571,69 @@ private fun YemeniSectionCard(
     onStartLessonExam: () -> Unit,
     onOpenUnitVocab: () -> Unit
 ) {
+    val isLocked = nodeStatus == LearningNodeStatus.LOCKED
+    val isCompleted = nodeStatus == LearningNodeStatus.COMPLETED
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = CosmicSurface),
-        border = BorderStroke(1.dp, CosmicBorder.copy(alpha = 0.6f)),
+        border = BorderStroke(
+            width = if (nodeStatus == LearningNodeStatus.ACTIVE) 1.5.dp else 1.dp,
+            color = when (nodeStatus) {
+                LearningNodeStatus.COMPLETED -> ClueEmerald.copy(alpha = 0.75f)
+                LearningNodeStatus.ACTIVE -> MagnifierGold.copy(alpha = 0.75f)
+                LearningNodeStatus.LOCKED -> CosmicBorder.copy(alpha = 0.35f)
+            }
+        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(section.titleArabic, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
-                Text("${section.titleEnglish} • ${section.pageLabel}", style = MaterialTheme.typography.labelSmall, color = NeonAqua)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(section.titleArabic, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("${section.titleEnglish} • ${section.pageLabel}", style = MaterialTheme.typography.labelSmall, color = NeonAqua)
+                }
+                Surface(
+                    color = when (nodeStatus) {
+                        LearningNodeStatus.COMPLETED -> ClueEmerald.copy(alpha = 0.2f)
+                        LearningNodeStatus.ACTIVE -> ElectricBlue.copy(alpha = 0.25f)
+                        LearningNodeStatus.LOCKED -> Color.White.copy(alpha = 0.08f)
+                    },
+                    shape = RoundedCornerShape(50)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = when (nodeStatus) {
+                                LearningNodeStatus.COMPLETED -> Icons.Filled.CheckCircle
+                                LearningNodeStatus.ACTIVE -> Icons.Filled.PlayCircle
+                                LearningNodeStatus.LOCKED -> Icons.Filled.Lock
+                            },
+                            contentDescription = null,
+                            tint = when (nodeStatus) {
+                                LearningNodeStatus.COMPLETED -> ClueEmerald
+                                LearningNodeStatus.ACTIVE -> MagnifierGold
+                                LearningNodeStatus.LOCKED -> Color.White.copy(alpha = 0.65f)
+                            },
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = when (nodeStatus) {
+                                LearningNodeStatus.COMPLETED -> "مكتمل ($bestLessonScore%)"
+                                LearningNodeStatus.ACTIVE -> "الدرس الحالي"
+                                LearningNodeStatus.LOCKED -> "مقفل"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White
+                        )
+                    }
+                }
             }
 
             // Step 1: Rule & Concept in interactive Duolingo card
@@ -681,18 +775,35 @@ private fun YemeniSectionCard(
                 )
             }
 
-            // Step 3: Interactive Lesson Actions (Duolingo + Authentic Exercises + Vocabulary)
+            // Step 3: Interactive Lesson Actions (Duolingo Path Lock + Authentic Exercises + Vocabulary)
             Button(
                 onClick = onStartDuolingoLesson,
-                colors = ButtonDefaults.buttonColors(containerColor = ClueEmerald),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = when {
+                        isLocked -> CosmicSurfaceHigh
+                        isCompleted -> ClueEmerald
+                        else -> ElectricBlue
+                    }
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .minimumInteractiveComponentSize()
                     .testTag("lesson_duolingo_button_${section.id}")
             ) {
-                Icon(Icons.Filled.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(
+                    imageVector = if (isLocked) Icons.Filled.Lock else Icons.Filled.PlayCircle,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
                 Spacer(Modifier.width(6.dp))
-                Text("بدء التدريب التفاعلي للدرس (أسلوب دولينجو)", fontWeight = FontWeight.Bold)
+                Text(
+                    text = when {
+                        isLocked -> "مقفل — أتمّ الدرس السابق في المسار"
+                        isCompleted -> "مراجعة التدريب التفاعلي والإملاء للدرس"
+                        else -> "ابدأ التدريب التفاعلي للدرس (فهم، إملاء، نطق)"
+                    },
+                    fontWeight = FontWeight.Bold
+                )
             }
 
             Row(

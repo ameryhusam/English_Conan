@@ -7,6 +7,7 @@ import com.example.data.ai.GeminiApiClient
 import com.example.data.ai.HybridGeminiAiTutorRepository
 import com.example.data.local.AppDatabase
 import com.example.data.repository.LearningRepository
+import com.example.data.repository.SharedPreferencesLearningPathSkillStore
 import com.example.data.repository.SharedPreferencesPracticedPhraseStore
 import com.example.ocr.OcrProcessor
 import com.example.speech.AudioClipRecorder
@@ -17,11 +18,13 @@ class ConanAppContainer(application: Application) {
 
     val database: AppDatabase by lazy { AppDatabase.getInstance(appContext) }
     val phraseStore by lazy { SharedPreferencesPracticedPhraseStore(appContext) }
+    val skillStore by lazy { SharedPreferencesLearningPathSkillStore(appContext) }
     val repository: LearningRepository by lazy {
         LearningRepository(
             database.wordDao(),
             database.lessonProgressDao(),
-            phraseStore
+            phraseStore,
+            skillStore
         )
     }
     val geminiApiClient: GeminiApiClient by lazy { GeminiApiClient() }

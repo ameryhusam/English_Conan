@@ -17,7 +17,9 @@ import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SlowMotionVideo
+import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -35,9 +37,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.curriculum.YemeniCurriculumCatalog
 import com.example.domain.model.YemeniUnit
 import com.example.domain.model.YemeniVocabItem
 import com.example.ui.theme.BowtieCrimson
+import com.example.ui.theme.ClueEmerald
 import com.example.ui.theme.CosmicBorder
 import com.example.ui.theme.CosmicSurface
 import com.example.ui.theme.CosmicSurfaceHigh
@@ -53,6 +58,7 @@ fun YemeniVocabHeaderControls(
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     onSaveAllUnitVocab: () -> Unit,
+    onStartVocabMasteryQuiz: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -87,6 +93,18 @@ fun YemeniVocabHeaderControls(
                     Text("حفظ الكل")
                 }
             }
+            Button(
+                onClick = onStartVocabMasteryQuiz,
+                colors = ButtonDefaults.buttonColors(containerColor = ClueEmerald),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .testTag("vocab_spelling_mastery_quiz_button")
+            ) {
+                Icon(Icons.Filled.Spellcheck, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("اختبار الكلمات: الفهم، الإملاء (Spelling)، الترجمة، والنطق", fontWeight = FontWeight.Bold)
+            }
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchChange,
@@ -109,6 +127,7 @@ fun YemeniVocabCard(
     onPractice: () -> Unit,
     onSave: () -> Unit
 ) {
+    val visual = YemeniCurriculumCatalog.visualCueForVocab(item)
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = CosmicSurface),
@@ -126,6 +145,7 @@ fun YemeniVocabCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        Text(text = visual, fontSize = 22.sp)
                         Text(
                             text = item.english,
                             style = MaterialTheme.typography.titleLarge,
